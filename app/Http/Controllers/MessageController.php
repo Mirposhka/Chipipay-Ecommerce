@@ -40,29 +40,38 @@ class MessageController extends Controller
      */
     public function store(Request $request)
     {
-        $this->validate($request,[
-            'name'=>'string|required|min:2',
-            'email'=>'email|required',
-            'message'=>'required|min:20|max:200',
-            'subject'=>'string|required',
-            'phone'=>'numeric|required'
+        $validated = $request->validate([
+            'name' => 'required|string|min:2|max:100',
+            'email' => 'required|email|max:150',
+            'message' => 'required|string|min:10|max:1000',
+            'subject' => 'required|string|min:2|max:150',
+            'phone' => 'required|string|min:6|max:25',
         ]);
-        // return $request->all();
 
-        $message=Message::create($request->all());
-            // return $message;
-        $data=array();
-        $data['url']=route('message.show',$message->id);
-        $data['date']=$message->created_at->format('F d, Y h:i A');
-        $data['name']=$message->name;
-        $data['email']=$message->email;
-        $data['phone']=$message->phone;
-        $data['message']=$message->message;
-        $data['subject']=$message->subject;
-        $data['photo']=Auth()->user()->photo;
-        // return $data;    
-        event(new MessageSent($data));
-        exit();
+        $message = Message::create($validated);
+
+        $data = [
+            'url' => route('message.show', $message->id),
+            'date' => $message->created_at->format('F d, Y h:i A'),
+            'name' => $message->name,
+            'email' => $message->email,
+            'phone' => $message->phone,
+            'message' => $message->message,
+            'subject' => $message->subject,
+            'photo' => optional(auth()->user())->photo ?: asset('backend/img/avatar.png'),
+        ];
+
+        try {
+            event(new MessageSent($data));
+        } catch (\Throwable $e) {
+            // Broadcast driver may not be configured in local environments
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json(['status' => true, 'message' => 'Message sent successfully.']);
+        }
+
+        return back()->with('success', 'Your message has been sent.');
     }
 
     /**
@@ -115,14 +124,16 @@ class MessageController extends Controller
      */
     public function destroy($id)
     {
-        $message=Message::find($id);
-        $status=$message->delete();
-        if($status){
-            request()->session()->flash('success','Deleted message successfully');
+        $message = Message::find($id);
+        if (!$message) {
+            return back()->with('error', 'Message not found.');
         }
-        else{
-            request()->session()->flash('error','Error occurred please try again');
-        }
+
+        $status = $message->delete();
+        request()->session()->flash(
+            $status ? 'success' : 'error',
+            $status ? 'Message deleted.' : 'Unable to delete message.'
+        );
         return back();
     }
 }

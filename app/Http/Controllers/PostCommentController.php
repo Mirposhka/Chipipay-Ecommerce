@@ -39,29 +39,36 @@ class PostCommentController extends Controller
      */
     public function store(Request $request)
     {
-        // return $request->all();
-        $post_info=Post::getPostBySlug($request->slug);
-        // return $post_info;
-        $data=$request->all();
-        $data['user_id']=$request->user()->id;
-        // $data['post_id']=$post_info->id;
-        $data['status']='active';
-        // return $data;
-        $status=PostComment::create($data);
-        $user=User::where('role','admin')->get();
-        $details=[
-            'title'=>"New Comment created",
-            'actionURL'=>route('blog.detail',$post_info->slug),
-            'fas'=>'fas fa-comment'
-        ];
-        Notification::send($user, new StatusNotification($details));
-        if($status){
-            request()->session()->flash('success','Thank you for your comment');
+        $validated = $request->validate([
+            'comment' => 'required|string|min:2|max:1000',
+            'parent_id' => 'nullable|integer|exists:post_comments,id',
+        ]);
+
+        $post_info = Post::getPostBySlug($request->slug);
+        abort_if(!$post_info, 404);
+
+        $status = PostComment::create([
+            'user_id' => $request->user()->id,
+            'post_id' => $post_info->id,
+            'comment' => $validated['comment'],
+            'parent_id' => $validated['parent_id'] ?? null,
+            'status' => 'active',
+        ]);
+
+        $admins = User::where('role', 'admin')->get();
+        if ($admins->isNotEmpty()) {
+            $details = [
+                'title' => 'New Comment Posted',
+                'actionURL' => route('blog.detail', $post_info->slug),
+                'fas' => 'fas fa-comment',
+            ];
+            Notification::send($admins, new StatusNotification($details));
         }
-        else{
-            request()->session()->flash('error','Something went wrong! Please try again!!');
-        }
-        return redirect()->back();
+
+        return redirect()->back()->with(
+            $status ? 'success' : 'error',
+            $status ? 'Comment posted.' : 'Unable to post comment. Please try again.'
+        );
     }
 
     /**
