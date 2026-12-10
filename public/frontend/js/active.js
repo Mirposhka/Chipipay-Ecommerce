@@ -31,17 +31,14 @@ Version:1.0
 [End Activation Code]
 =========================================*/ 
 
-window.onload = () => {
-	'use strict';
-  
+window.addEventListener('load', function () {
 	if ('serviceWorker' in navigator) {
-	  navigator.serviceWorker
-			   .register('./sw.js');
+		navigator.serviceWorker.register('/sw.js').catch(function () {});
 	}
-  }
+});
 (function($) {
     "use strict";
-     $(document).on('ready', function() {	
+    $(function() {	
 		
 		/*====================================
 			Mobile Menu
@@ -300,34 +297,7 @@ window.onload = () => {
 	
 	/*====================================
 	18. Nice Select JS
-	======================================*/	
-	$('select').niceSelect();
-		
-	/*=====================================
-	 Others JS
-	======================================*/ 	
-	// $( function() {
-	// 	$( "#slider-range" ).slider({
-	// 		range: true,
-	// 		min: 0,
-	// 		max: 1000,
-	// 		values: [ 0, 1000 ],
-	// 		slide: function( event, ui ) {
-	// 			$( "#amount" ).val( "$" + ui.values[ 0 ] + " - $" + ui.values[ 1 ] );
-	// 		}
-	// 	});
-	// 	$( "#amount" ).val( "$" + $( "#slider-range" ).slider( "values", 0 ) +
-	// 	  " - $" + $( "#slider-range" ).slider( "values", 1 ) );
-	// } );
-	
-	/*=====================================
-	  Preloader JS
-	======================================*/ 	
-	//After 2s preloader is fadeOut
-	$('.preloader').delay(2000).fadeOut('slow');
-	setTimeout(function() {
-	//After 2s, the no-scroll class of the body will be removed
-	$('body').removeClass('no-scroll');
-	}, 2000); //Here you can change preloader time
-	 
+	======================================*/
+	$('select:not(.no-nice-select)').niceSelect();
+
 })(jQuery);

@@ -1,66 +1,39 @@
-<!DOCTYPE html>
-<html lang="en">
+@extends('frontend.layouts.master')
 
-<head>
-@include('backend.layouts.head')
+@section('title', config('app.name') . ' | Reset Password')
 
-</head>
+@section('main-content')
+<section style="background:var(--surface);padding:64px 0 80px;min-height:66vh;display:flex;align-items:center;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-5 col-md-8 col-12">
+                <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:36px 32px;box-shadow:var(--shadow-sm);">
+                    <span style="display:inline-block;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--brand);margin-bottom:8px;">Password Recovery</span>
+                    <h1 style="font-size:24px;font-weight:700;color:var(--ink);margin-bottom:6px;">Forgot your password?</h1>
+                    <p style="font-size:14px;color:var(--muted);margin-bottom:24px;">Enter the email address linked to your account and we will send you a reset link.</p>
 
-<body class="bg-gradient-primary">
-
-  <div class="container">
-
-    <!-- Outer Row -->
-    <div class="row justify-content-center">
-
-      <div class="col-xl-10 col-lg-12 col-md-9">
-
-        <div class="card o-hidden border-0 shadow-lg my-5">
-          <div class="card-body p-0">
-            <!-- Nested Row within Card Body -->
-            <div class="row">
-              <div class="col-lg-6 d-none d-lg-block bg-password-image"></div>
-              <div class="col-lg-6">
-                <div class="p-5">
-                  <div class="text-center">
-                    <h1 class="h4 text-gray-900 mb-2">Forgot Your Password?</h1>
-                    <p class="mb-4">We get it, stuff happens. Just enter your email address below and we'll send you a link to reset your password!</p>
-                  </div>
                     @if (session('status'))
-                        <div class="alert alert-success" role="alert">
-                            {{ session('status') }}
-                        </div>
+                        <div class="alert alert-success" role="status">{{ session('status') }}</div>
                     @endif
-                  <form class="user"  method="POST" action="{{ route('password.email') }}">
-                    @csrf
-                    <div class="form-group">
-                      <input type="email" class="form-control form-control-user @error('email') is-invalid @enderror" id="exampleInputEmail" aria-describedby="emailHelp" placeholder="Enter Email Address..." name="email" value="{{ old('email') }}" required autocomplete="email" autofocus>
-                        @error('email')
-                            <span class="invalid-feedback" role="alert">
-                                <strong>{{ $message }}</strong>
-                            </span>
-                        @enderror
+
+                    <form method="POST" action="{{ route('password.email') }}">
+                        @csrf
+                        <div class="form-group mb-4">
+                            <label for="reset_email" style="font-size:13px;font-weight:600;color:var(--ink);">Email address</label>
+                            <input id="reset_email" type="email" name="email" value="{{ old('email') }}" placeholder="you@example.com" required autocomplete="email" autofocus class="form-control @error('email') is-invalid @enderror" style="height:46px;background:var(--surface);border-color:var(--border-strong);border-radius:var(--radius-sm);">
+                            @error('email')
+                                <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                            @enderror
+                        </div>
+                        <button type="submit" class="btn btn-brand w-100" style="height:46px;font-weight:600;">Send Reset Link</button>
+                    </form>
+
+                    <div class="text-center mt-4 pt-3 border-top" style="font-size:13.5px;color:var(--muted);">
+                        Remembered your password? <a href="{{ route('login.form') }}" style="font-weight:600;color:var(--brand);">Back to sign in</a>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-user btn-block">
-                      Reset Password
-                    </button>
-                  </form>
-                  <hr>
-                  <div class="text-center">
-                    <a class="small" href="{{route('login')}}">Already have an account? Login!</a>
-                  </div>
                 </div>
-              </div>
             </div>
-          </div>
         </div>
-
-      </div>
-
     </div>
-
-  </div>
-
-</body>
-
-</html>
+</section>
+@endsection
