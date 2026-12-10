@@ -1,58 +1,65 @@
 <?php
 
 namespace App\Http\Controllers;
-use Auth;
+
 use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\Wishlist;
+
 class WishlistController extends Controller
 {
-    protected $product=null;
-    public function __construct(Product $product){
-        $this->product=$product;
+    protected $product = null;
+
+    public function __construct(Product $product)
+    {
+        $this->product = $product;
     }
 
-    public function wishlist(Request $request){
-        // dd($request->all());
+    public function wishlist(Request $request)
+    {
         if (empty($request->slug)) {
-            request()->session()->flash('error','Invalid Products');
-            return back();
-        }        
-        $product = Product::where('slug', $request->slug)->first();
-        // return $product;
-        if (empty($product)) {
-            request()->session()->flash('error','Invalid Products');
-            return back();
+            return back()->with('error', 'Invalid product.');
         }
 
-        $already_wishlist = Wishlist::where('user_id', auth()->user()->id)->where('cart_id',null)->where('product_id', $product->id)->first();
-        // return $already_wishlist;
-        if($already_wishlist) {
-            request()->session()->flash('error','You already placed in wishlist');
-            return back();
-        }else{
-            
-            $wishlist = new Wishlist;
-            $wishlist->user_id = auth()->user()->id;
-            $wishlist->product_id = $product->id;
-            $wishlist->price = ($product->price-($product->price*$product->discount)/100);
-            $wishlist->quantity = 1;
-            $wishlist->amount=$wishlist->price*$wishlist->quantity;
-            if ($wishlist->product->stock < $wishlist->quantity || $wishlist->product->stock <= 0) return back()->with('error','Stock not sufficient!.');
-            $wishlist->save();
+        $product = Product::where('slug', $request->slug)->where('status', 'active')->first();
+        if (!$product) {
+            return back()->with('error', 'Product not found.');
         }
-        request()->session()->flash('success','Product added to wishlist');
-        return back();       
-    }  
-    
-    public function wishlistDelete(Request $request){
-        $wishlist = Wishlist::find($request->id);
+
+        $alreadyWishlist = Wishlist::where('user_id', auth()->id())
+            ->whereNull('cart_id')
+            ->where('product_id', $product->id)
+            ->first();
+
+        if ($alreadyWishlist) {
+            return back()->with('error', 'This product is already in your wishlist.');
+        }
+
+        if ($product->stock <= 0) {
+            return back()->with('error', 'This product is currently out of stock.');
+        }
+
+        $unitPrice = round((float) $product->price * (1 - ((float) ($product->discount ?? 0)) / 100), 2);
+
+        $wishlist = new Wishlist();
+        $wishlist->user_id = auth()->id();
+        $wishlist->product_id = $product->id;
+        $wishlist->price = $unitPrice;
+        $wishlist->quantity = 1;
+        $wishlist->amount = $unitPrice;
+        $wishlist->save();
+
+        return back()->with('success', 'Product added to wishlist.');
+    }
+
+    public function wishlistDelete(Request $request)
+    {
+        $wishlist = Wishlist::where('user_id', auth()->id())->find($request->id);
         if ($wishlist) {
             $wishlist->delete();
-            request()->session()->flash('success','Wishlist removed');
-            return back();  
+            return back()->with('success', 'Item removed from wishlist.');
         }
-        request()->session()->flash('error','Error please try again');
-        return back();       
-    }     
+
+        return back()->with('error', 'Wishlist item not found.');
+    }
 }

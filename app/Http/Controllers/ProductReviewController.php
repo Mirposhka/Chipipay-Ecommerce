@@ -40,33 +40,36 @@ class ProductReviewController extends Controller
      */
     public function store(Request $request)
     {
-        $this->validate($request,[
-            'rate'=>'required|numeric|min:1'
+        $validated = $request->validate([
+            'rate' => 'required|integer|min:1|max:5',
+            'review' => 'nullable|string|max:1000',
         ]);
-        $product_info=Product::getProductBySlug($request->slug);
-        //  return $product_info;
-        // return $request->all();
-        $data=$request->all();
-        $data['product_id']=$product_info->id;
-        $data['user_id']=$request->user()->id;
-        $data['status']='active';
-        // dd($data);
-        $status=ProductReview::create($data);
 
-        $user=User::where('role','admin')->get();
-        $details=[
-            'title'=>'New Product Rating!',
-            'actionURL'=>route('product-detail',$product_info->slug),
-            'fas'=>'fa-star'
-        ];
-        Notification::send($user,new StatusNotification($details));
-        if($status){
-            request()->session()->flash('success','Thank you for your honest review!');
+        $product_info = Product::getProductBySlug($request->slug);
+        abort_if(!$product_info, 404);
+
+        $status = ProductReview::create([
+            'product_id' => $product_info->id,
+            'user_id' => $request->user()->id,
+            'rate' => $validated['rate'],
+            'review' => $validated['review'] ?? null,
+            'status' => 'active',
+        ]);
+
+        $admins = User::where('role', 'admin')->get();
+        if ($admins->isNotEmpty()) {
+            $details = [
+                'title' => 'New Product Rating',
+                'actionURL' => route('product-detail', $product_info->slug),
+                'fas' => 'fa-star',
+            ];
+            Notification::send($admins, new StatusNotification($details));
         }
-        else{
-            request()->session()->flash('error','Something went wrong! Please try again!!');
-        }
-        return redirect()->back();
+
+        return redirect()->back()->with(
+            $status ? 'success' : 'error',
+            $status ? 'Thank you for your review.' : 'Unable to submit review. Please try again.'
+        );
     }
 
     /**
@@ -140,14 +143,15 @@ class ProductReviewController extends Controller
      */
     public function destroy($id)
     {
-        $review=ProductReview::find($id);
-        $status=$review->delete();
-        if($status){
-            request()->session()->flash('success','Review deleted');
+        $review = ProductReview::find($id);
+        if (!$review) {
+            return redirect()->route('review.index')->with('error', 'Review not found.');
         }
-        else{
-            request()->session()->flash('error','Something went wrong! Try again');
-        }
-        return redirect()->route('review.index');
+
+        $status = $review->delete();
+        return redirect()->route('review.index')->with(
+            $status ? 'success' : 'error',
+            $status ? 'Review deleted.' : 'Unable to delete review.'
+        );
     }
 }

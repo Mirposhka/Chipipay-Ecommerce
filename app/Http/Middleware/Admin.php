@@ -15,12 +15,16 @@ class Admin
      */
     public function handle($request, Closure $next)
     {
-        if($request->user()->role=='admin'){
+        if ($request->user() && $request->user()->role === 'admin') {
             return $next($request);
         }
-        else{
-            request()->session()->flash('error','You do not have any permission to access this page');
-            return redirect()->route($request->user()->role);
+
+        request()->session()->flash('error', 'You do not have permission to access this page.');
+
+        if ($request->user() && $request->user()->role === 'user') {
+            return redirect()->route('user');
         }
+
+        return redirect()->route('login.form');
     }
 }
