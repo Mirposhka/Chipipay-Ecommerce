@@ -29,7 +29,7 @@
             <td>{{$order->first_name}} {{$order->last_name}}</td>
             <td>{{$order->email}}</td>
             <td>{{$order->quantity}}</td>
-            <td>${{$order->shipping->price}}</td>
+            <td>${{number_format((float) optional($order->shipping)->price, 2)}}</td>
             <td>${{number_format($order->total_amount,2)}}</td>
             <td>
                 @if($order->status=='new')
@@ -43,11 +43,15 @@
                 @endif
             </td>
             <td>
-                <form method="POST" action="{{route('order.destroy',[$order->id])}}">
+                @if($order->status === 'new')
+                <form method="POST" action="{{route('user.order.delete',[$order->id])}}">
                   @csrf
                   @method('delete')
-                      <button class="btn btn-danger btn-sm dltBtn" data-id={{$order->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
+                      <button class="btn btn-danger btn-sm dltBtn" data-id="{{$order->id}}" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
                 </form>
+                @else
+                <span class="text-muted small">—</span>
+                @endif
             </td>
 
         </tr>
@@ -78,11 +82,8 @@
                         <td> : {{$order->status}}</td>
                     </tr>
                     <tr>
-                      @php
-                          $shipping_charge=DB::table('shippings')->where('id',$order->shipping_id)->pluck('price');
-                      @endphp
                         <td>Shipping Charge</td>
-                        <td> :${{$order->shipping->price}}</td>
+                        <td> : ${{number_format((float) optional($order->shipping)->price, 2)}}</td>
                     </tr>
                     <tr>
                         <td>Total Amount</td>
@@ -134,7 +135,7 @@
                     </tr>
                     <tr>
                         <td>Address</td>
-                        <td> : {{$order->address1}}, {{$order->address2}}</td>
+                        <td> : {{ implode(', ', array_filter([$order->address1, $order->address2])) }}</td>
                     </tr>
                     <tr>
                         <td>Country</td>
@@ -148,6 +149,31 @@
             </div>
           </div>
         </div>
+        @if($order->cart_info->isNotEmpty())
+        <div class="mt-4">
+          <h5 class="mb-3">Ordered Items</h5>
+          <table class="table table-bordered table-sm">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th class="text-right">Unit Price</th>
+                <th class="text-center">Qty</th>
+                <th class="text-right">Line Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach($order->cart_info as $item)
+              <tr>
+                <td>{{ optional($item->product)->title ?? 'Product #' . $item->product_id }}</td>
+                <td class="text-right">${{ number_format($item->price, 2) }}</td>
+                <td class="text-center">{{ $item->quantity }}</td>
+                <td class="text-right">${{ number_format($item->amount, 2) }}</td>
+              </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+        @endif
       </div>
     </section>
     @endif

@@ -1,63 +1,51 @@
-<ul class="navbar-nav bg-gradient-secondary sidebar sidebar-dark accordion" id="accordionSidebar">
+<ul class="navbar-nav bg-slate-900 sidebar sidebar-dark accordion" id="accordionSidebar">
 
     <!-- Sidebar - Brand -->
     <a class="sidebar-brand d-flex align-items-center justify-content-center" href="{{route('user')}}">
-      <div class="sidebar-brand-icon rotate-n-15">
-        <i class="fas fa-laugh-wink"></i>
+      <div class="sidebar-brand-icon">
+        <i class="fas fa-user-circle"></i>
       </div>
-      <div class="sidebar-brand-text mx-3">User</div>
+      <div class="sidebar-brand-text mx-3">Account</div>
     </a>
 
-    <!-- Divider -->
     <hr class="sidebar-divider my-0">
 
-    <!-- Nav Item - Dashboard -->
-    <li class="nav-item active">
+    <li class="nav-item {{ request()->routeIs('user') ? 'active' : '' }}">
       <a class="nav-link" href="{{route('user')}}">
         <i class="fas fa-fw fa-tachometer-alt"></i>
         <span>Dashboard</span></a>
     </li>
 
-    <!-- Divider -->
     <hr class="sidebar-divider">
 
-        <!-- Heading -->
-        <div class="sidebar-heading">
-            Shop
-        </div>
-    <!--Orders -->
-    <li class="nav-item">
+    <div class="sidebar-heading">Shopping</div>
+
+    <li class="nav-item {{ request()->routeIs('user.order.*') ? 'active' : '' }}">
         <a class="nav-link" href="{{route('user.order.index')}}">
-            <i class="fas fa-hammer fa-chart-area"></i>
+            <i class="fas fa-shopping-bag"></i>
             <span>Orders</span>
         </a>
     </li>
 
-    <!-- Reviews -->
-    <li class="nav-item">
+    <li class="nav-item {{ request()->routeIs('user.productreview.*') ? 'active' : '' }}">
         <a class="nav-link" href="{{route('user.productreview.index')}}">
-            <i class="fas fa-comments"></i>
+            <i class="fas fa-star"></i>
             <span>Reviews</span></a>
     </li>
-    
 
-    <!-- Divider -->
     <hr class="sidebar-divider">
 
-    <!-- Heading -->
-    <div class="sidebar-heading">
-      Posts
-    </div>
-    <!-- Comments -->
-    <li class="nav-item">
+    <div class="sidebar-heading">Community</div>
+
+    <li class="nav-item {{ request()->routeIs('user.post-comment.*') ? 'active' : '' }}">
       <a class="nav-link" href="{{route('user.post-comment.index')}}">
-          <i class="fas fa-comments fa-chart-area"></i>
+          <i class="fas fa-comments"></i>
           <span>Comments</span>
       </a>
     </li>
-    <!-- Sidebar Toggler (Sidebar) -->
+
     <div class="text-center d-none d-md-inline">
-      <button class="rounded-circle border-0" id="sidebarToggle"></button>
+      <button class="rounded-circle border-0" id="sidebarToggle" aria-label="Toggle sidebar"></button>
     </div>
 
 </ul>

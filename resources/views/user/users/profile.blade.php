@@ -1,20 +1,20 @@
 @extends('user.layouts.master')
 
-@section('title','Admin Profile')
+@section('title','My Profile')
 
 @section('main-content')
 
 <div class="card shadow mb-4">
     <div class="row">
         <div class="col-md-12">
-           @include('backend.layouts.notification')
+           @include('user.layouts.notification')
         </div>
     </div>
    <div class="card-header py-3">
-     <h4 class=" font-weight-bold">Profile</h4>
-     <ul class="breadcrumbs">
-         <li><a href="{{route('admin')}}" style="color:#999">Dashboard</a></li>
-         <li><a href="" class="active text-primary">Profile Page</a></li>
+     <h4 class="font-weight-bold mb-1">Profile</h4>
+     <ul class="breadcrumbs mb-0">
+         <li><a href="{{route('user')}}" style="color:#64748b">Dashboard</a></li>
+         <li><span class="active text-primary">Profile</span></li>
      </ul>
    </div>
    <div class="card-body">
@@ -68,19 +68,7 @@
                         <span class="text-danger">{{$message}}</span>
                         @enderror
                       </div>
-                      <div class="form-group">
-                          <label for="role" class="col-form-label">Role</label>
-                          <select name="role" class="form-control">
-                              <option value="">-----Select Role-----</option>
-                                  <option value="admin" {{(($profile->role=='admin')? 'selected' : '')}}>Admin</option>
-                                  <option value="user" {{(($profile->role=='user')? 'selected' : '')}}>User</option>
-                          </select>
-                        @error('role')
-                        <span class="text-danger">{{$message}}</span>
-                        @enderror
-                        </div>
-
-                        <button type="submit" class="btn btn-success btn-sm">Update</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Update Profile</button>
                 </form>
             </div>
         </div>
