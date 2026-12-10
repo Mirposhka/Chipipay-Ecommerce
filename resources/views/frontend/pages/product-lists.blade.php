@@ -1,6 +1,6 @@
 @extends('frontend.layouts.master')
 
-@section('title','Ecommerce Laravel || PRODUCT PAGE')
+@section('title', config('app.name') . ' | Shop List')
 
 @section('main-content')
 	
@@ -22,6 +22,7 @@
 		<!-- End Breadcrumbs -->
 		<form action="{{route('shop.filter')}}" method="POST">
 		@csrf
+		<input type="hidden" name="view_mode" value="list">
 			<!-- Product Style 1 -->
 			<section class="product-area shop-sidebar shop-list shop section">
 				<div class="container">
@@ -32,32 +33,23 @@
                                 <div class="single-widget category">
                                     <h3 class="title">Categories</h3>
                                     <ul class="categor-list">
-										@php
-											// $category = new Category();
-											$menu=App\Models\Category::getAllParentWithChild();
-										@endphp
+										@php $menu = App\Models\Category::getAllParentWithChild(); @endphp
 										@if($menu)
-										<li>
 											@foreach($menu as $cat_info)
-													@if($cat_info->child_cat->count()>0)
-														<li><a href="{{route('product-cat',$cat_info->slug)}}">{{$cat_info->title}}</a>
-															<ul>
-																@foreach($cat_info->child_cat as $sub_menu)
-																	<li><a href="{{route('product-sub-cat',[$cat_info->slug,$sub_menu->slug])}}">{{$sub_menu->title}}</a></li>
-																@endforeach
-															</ul>
-														</li>
-													@else
-														<li><a href="{{route('product-cat',$cat_info->slug)}}">{{$cat_info->title}}</a></li>
-													@endif
+												@if($cat_info->child_cat->count() > 0)
+													<li>
+														<a href="{{route('product-cat', $cat_info->slug)}}">{{$cat_info->title}}</a>
+														<ul>
+															@foreach($cat_info->child_cat as $sub_menu)
+																<li><a href="{{route('product-sub-cat', [$cat_info->slug, $sub_menu->slug])}}">{{$sub_menu->title}}</a></li>
+															@endforeach
+														</ul>
+													</li>
+												@else
+													<li><a href="{{route('product-cat', $cat_info->slug)}}">{{$cat_info->title}}</a></li>
+												@endif
 											@endforeach
-										</li>
 										@endif
-                                        {{-- @foreach(Helper::productCategoryList('products') as $cat)
-                                            @if($cat->is_parent==1)
-												<li><a href="{{route('product-cat',$cat->slug)}}">{{$cat->title}}</a></li>
-											@endif
-                                        @endforeach --}}
                                     </ul>
                                 </div>
                                 <!--/ End Single Widget -->
@@ -190,8 +182,8 @@
 															@php 
 																$photo=explode(',',$product->photo);
 															@endphp
-															<img class="default-img" src="{{$photo[0]}}" alt="{{$photo[0]}}">
-															<img class="hover-img" src="{{$photo[0]}}" alt="{{$photo[0]}}">
+															<img class="default-img" src="{{$photo[0]}}" alt="{{$product->title}}">
+															<img class="hover-img" src="{{$photo[0]}}" alt="{{$product->title}}">
 															</a>
 															<div class="button-head">
 																<div class="product-action">
@@ -219,7 +211,7 @@
 														{{-- <p>{!! html_entity_decode($product->summary) !!}</p> --}}
 														</div>
 														<p class="des pt-2">{!! html_entity_decode($product->summary) !!}</p>
-														<a href="javascript:void(0)" class="btn cart" data-id="{{$product->id}}">Buy Now!</a>
+														<a href="{{route('add-to-cart', $product->slug)}}" class="btn cart">Add to Cart</a>
 													</div>
 												</div>
 											</div>
@@ -227,14 +219,20 @@
 										<!-- End Single List -->
 									@endforeach
 								@else
-									<h4 class="text-danger" style="margin:100px auto;">Sorry, there are no products according to the range given. Try selecting different one to see more results.</h4>
+									<div class="col-12 text-center py-5">
+										<h4 class="mb-2">No products found</h4>
+										<p class="text-muted mb-3">Try adjusting your price range or filters.</p>
+										<a href="{{route('product-lists')}}" class="btn">Reset Filters</a>
+									</div>
 								@endif
 							</div>
-							 <div class="row">
-                            <div class="col-md-12 justify-content-center d-flex">
-                                {{-- {{$products->appends($_GET)->links()}}  --}}
-                            </div>
-                          </div>
+							@if($products instanceof \Illuminate\Pagination\LengthAwarePaginator)
+							<div class="row">
+								<div class="col-md-12 justify-content-center d-flex">
+									{{$products->appends(request()->query())->links()}}
+								</div>
+							</div>
+							@endif
 						</div>
 					</div>
 				</div>
@@ -281,8 +279,8 @@
 															<i class="yellow fa fa-star"></i>
 															<i class="fa fa-star"></i> --}}
 															@php
-																$rate=DB::table('product_reviews')->where('product_id',$product->id)->avg('rate');
-																$rate_count=DB::table('product_reviews')->where('product_id',$product->id)->count();
+																$rate = (float) ($product->getReview->avg('rate') ?? 0);
+																$rate_count = $product->getReview->count();
 															@endphp
 															@for($i=1; $i<=5; $i++)
 																@if($rate>=$i)
@@ -292,37 +290,23 @@
 																@endif
 															@endfor
 														</div>
-														<a href="#"> ({{$rate_count}} customer review)</a>
+														<a href="{{route('product-detail',$product->slug)}}#reviews"> ({{$rate_count}} {{ \Illuminate\Support\Str::plural('review', $rate_count) }})</a>
 													</div>
 													<div class="quickview-stock">
 														@if($product->stock >0)
 														<span><i class="fa fa-check-circle-o"></i> {{$product->stock}} in stock</span>
 														@else 
-														<span><i class="fa fa-times-circle-o text-danger"></i> {{$product->stock}} out stock</span>
+														<span><i class="fa fa-times-circle-o text-danger"></i> Out of stock</span>
 														@endif
 													</div>
 												</div>
 												@php
-													$after_discount=($product->price-($product->price*$product->discount)/100);
+													$after_discount=($product->price-($product->price*($product->discount ?? 0))/100);
 												@endphp
-												<h3><small><del class="text-muted">${{number_format($product->price,2)}}</del></small>    ${{number_format($after_discount,2)}}  </h3>
+												<h3>@if($product->discount > 0)<small><del class="text-muted">${{number_format($product->price,2)}}</del></small> @endif${{number_format($after_discount,2)}}</h3>
 												<div class="quickview-peragraph">
 													<p>{!! html_entity_decode($product->summary) !!}</p>
 												</div>
-												@if($product->size)
-													<div class="size">
-														<h4>Size</h4>
-														<ul>
-															@php 
-																$sizes=explode(',',$product->size);
-																// dd($sizes);
-															@endphp
-															@foreach($sizes as $size)
-															<li><a href="#" class="one">{{$size}}</a></li>
-															@endforeach
-														</ul>
-													</div>
-												@endif
 												<form action="{{route('single-add-to-cart')}}" method="POST">
 													@csrf 
 													<div class="quantity">
@@ -368,13 +352,18 @@
         display:inline-flex;
     }
 	.filter_button{
-        /* height:20px; */
         text-align: center;
-        background:#8c52ff;
-        padding:8px 16px;
-        margin-top:10px;
-        color: white;
+        background: var(--brand, #0f766e);
+        padding: 8px 18px;
+        margin-top: 10px;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
     }
+    .filter_button:hover { background: var(--brand-hover, #115e59); }
 </style>
 @endpush
 @push('scripts')
