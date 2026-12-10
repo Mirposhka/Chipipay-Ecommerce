@@ -1,5 +1,5 @@
 @extends('backend.layouts.master')
-@section('title','Ecommerce Laravel || DASHBOARD')
+@section('title', config('app.name') . ' | Admin Dashboard')
 @section('main-content')
 <div class="container-fluid">
     @include('backend.layouts.notification')
@@ -21,7 +21,7 @@
                 <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total Order</div>
                 <div class="row no-gutters align-items-center">
                   <div class="col-auto">
-                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{\App\Models\Order::countActiveOrder()}}</div>
+                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{ $stats['total_orders'] ?? 0 }}</div>
                   </div>
                   
                 </div>
@@ -41,7 +41,7 @@
             <div class="row no-gutters align-items-center">
               <div class="col mr-2">
                 <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Products</div>
-                <div class="h5 mb-0 font-weight-bold text-gray-800">{{\App\Models\Product::countActiveProduct()}}</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ $stats['active_products'] ?? 0 }}</div>
               </div>
               <div class="col-auto">
                 <i class="fas fa-cubes fa-2x text-gray-300"></i>
@@ -58,7 +58,7 @@
             <div class="row no-gutters align-items-center">
               <div class="col mr-2">
                 <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Category</div>
-                <div class="h5 mb-0 font-weight-bold text-gray-800">{{\App\Models\Category::countActiveCategory()}}</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ $stats['active_categories'] ?? 0 }}</div>
               </div>
               <div class="col-auto">
                 <i class="fas fa-sitemap fa-2x text-gray-300"></i>
@@ -75,7 +75,7 @@
             <div class="row no-gutters align-items-center">
               <div class="col mr-2">
                 <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Blog</div>
-                <div class="h5 mb-0 font-weight-bold text-gray-800">{{\App\Models\Post::countActivePost()}}</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ $stats['active_posts'] ?? 0 }}</div>
               </div>
               <div class="col-auto">
                 <i class="fas fa-newspaper fa-2x text-gray-300"></i>
@@ -96,7 +96,7 @@
                 <div class="text-xs font-weight-bold text-info text-uppercase mb-1">New Order</div>
                 <div class="row no-gutters align-items-center">
                   <div class="col-auto">
-                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{\App\Models\Order::countNewReceivedOrder()}}</div>
+                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{ $stats['new_orders'] ?? 0 }}</div>
                   </div>
                   
                 </div>
@@ -117,7 +117,7 @@
                 <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Processing Order</div>
                 <div class="row no-gutters align-items-center">
                   <div class="col-auto">
-                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{\App\Models\Order::countProcessingOrder()}}</div>
+                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{ $stats['processing_orders'] ?? 0 }}</div>
                   </div>
                   
                 </div>
@@ -138,7 +138,7 @@
                 <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Delivered Order</div>
                 <div class="row no-gutters align-items-center">
                   <div class="col-auto">
-                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{\App\Models\Order::countDeliveredOrder()}}</div>
+                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{ $stats['delivered_orders'] ?? 0 }}</div>
                   </div>
                   
                 </div>
@@ -159,7 +159,7 @@
                 <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Cancelled Order</div>
                 <div class="row no-gutters align-items-center">
                   <div class="col-auto">
-                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{\App\Models\Order::countCancelledOrder()}}</div>
+                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{ $stats['cancelled_orders'] ?? 0 }}</div>
                   </div>
                   
                 </div>
@@ -200,13 +200,12 @@
           </div>
           <!-- Card Body -->
           <div class="card-body" style="overflow:hidden">
-            <div id="pie_chart" style="width:350px; height:320px;">
+            <div id="pie_chart" style="width:100%; height:320px;"></div>
           </div>
         </div>
       </div>
     </div>
     <!-- Content Row -->
-    <!-- Visit 'codeastro' for more projects -->
   </div>
 @endsection
 
@@ -215,19 +214,18 @@
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 {{-- pie chart --}}
 <script type="text/javascript">
-  var analytics = <?php echo $users; ?>
+  var analytics = <?php echo $users; ?>;
 
-  google.charts.load('current', {'packages':['corechart']});
-  google.charts.setOnLoadCallback(drawChart);
-
-  function drawChart()
-  {
+  if (analytics.length <= 1) {
+    document.getElementById('pie_chart').innerHTML = '<div class="text-center text-muted py-5">No new user signups in the last 7 days.</div>';
+  } else {
+    google.charts.load('current', {'packages':['corechart']});
+    google.charts.setOnLoadCallback(function drawChart() {
       var data = google.visualization.arrayToDataTable(analytics);
-      var options = {
-          title : 'Last 7 Days registered user'
-      };
+      var options = { title: 'New Users (Last 7 Days)' };
       var chart = new google.visualization.PieChart(document.getElementById('pie_chart'));
       chart.draw(data, options);
+    });
   }
 </script>
   {{-- line chart --}}
