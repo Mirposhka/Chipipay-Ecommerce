@@ -1,6 +1,6 @@
 @extends('frontend.layouts.master')
 
-@section('title','E-TECH || Blog Detail page')
+@section('title', $post->title . ' | ' . config('app.name'))
 
 @section('main-content')
     <!-- Breadcrumbs -->
@@ -11,7 +11,8 @@
                     <div class="bread-inner">
                         <ul class="bread-list">
                             <li><a href="{{route('home')}}">Home<i class="ti-arrow-right"></i></a></li>
-                            <li class="active"><a href="javascript:void(0);">Blog Single Sidebar</a></li>
+                            <li><a href="{{route('blog')}}">Blog<i class="ti-arrow-right"></i></a></li>
+                            <li class="active"><a href="javascript:void(0);">{{$post->title}}</a></li>
                         </ul>
                     </div>
                 </div>
@@ -27,14 +28,18 @@
                 <div class="col-lg-8 col-12">
                     <div class="blog-single-main">
                         <div class="row">
-                            <div class="col-12">
+                            <div class="col-12" id="comments">
                                 <div class="image">
-                                    <img src="{{$post->photo}}" alt="{{$post->photo}}">
+                                    <img src="{{$post->photo}}" alt="{{$post->title}}">
                                 </div>
                                 <div class="blog-detail">
                                     <h2 class="blog-title">{{$post->title}}</h2>
                                     <div class="blog-meta">
-                                        <span class="author"><a href="javascript:void(0);"><i class="fa fa-user"></i>By {{$post->author_info['name']}}</a><a href="javascript:void(0);"><i class="fa fa-calendar"></i>{{$post->created_at->format('M d, Y')}}</a><a href="javascript:void(0);"><i class="fa fa-comments"></i>Comment ({{$post->allComments->count()}})</a></span>
+                                        <span class="author">
+                                            <a href="javascript:void(0);"><i class="fa fa-user"></i>By {{optional($post->author_info)->name ?? 'Editorial'}}</a>
+                                            <a href="javascript:void(0);"><i class="fa fa-calendar"></i>{{$post->created_at->format('M d, Y')}}</a>
+                                            <a href="#comments"><i class="fa fa-comments"></i>Comments ({{$post->allComments->count()}})</a>
+                                        </span>
                                     </div>
                                     <div class="sharethis-inline-reaction-buttons"></div>
                                     <div class="content">
@@ -46,15 +51,12 @@
                                 </div>
                                 <div class="share-social">
                                     <div class="row">
-                                        <div class="col-12">
+                                        <div class="col-12" id="comments">
                                             <div class="content-tags">
                                                 <h4>Tags:</h4>
                                                 <ul class="tag-inner">
-                                                    @php
-                                                        $tags=explode(',',$post->tags);
-                                                    @endphp
-                                                    @foreach($tags as $tag)
-                                                    <li><a href="javascript:void(0);">{{$tag}}</a></li>
+                                                    @foreach(array_filter(explode(',', (string) $post->tags)) as $tag)
+                                                        <li><a href="{{route('blog.tag', trim($tag))}}">{{trim($tag)}}</a></li>
                                                     @endforeach
                                                 </ul>
                                             </div>
@@ -83,15 +85,17 @@
                                                         <input type="email" name="email" placeholder="" required="required">
                                                     </div>
                                                 </div> --}}
-                                                <div class="col-12">
-                                                    <div class="form-group  comment_form_body">
-                                                        <label>Your Message<span>*</span></label>
-                                                        <textarea name="comment" id="comment" rows="10" placeholder=""></textarea>
-                                                        <input type="hidden" name="post_id" value="{{ $post->id }}" />
+                                                <div class="col-12" id="comments">
+                                                    <div class="form-group comment_form_body">
+                                                        <label for="comment">Your Message<span>*</span></label>
+                                                        <textarea name="comment" id="comment" rows="6" placeholder="Write a comment..." required></textarea>
                                                         <input type="hidden" name="parent_id" id="parent_id" value="" />
+                                                        @error('comment')
+                                                            <span class="text-danger">{{$message}}</span>
+                                                        @enderror
                                                     </div>
                                                 </div>
-                                                <div class="col-12">
+                                                <div class="col-12" id="comments">
                                                     <div class="form-group button">
                                                         <button type="submit" class="btn"><span class="comment_btn comment">Post Comment</span><span class="comment_btn reply" style="display: none;">Reply Comment</span></button>
                                                     </div>
@@ -112,7 +116,7 @@
 
                             <!--/ End Form -->
                             @endauth
-                            <div class="col-12">
+                            <div class="col-12" id="comments">
                                 <div class="comments">
                                     <h3 class="comment-title">Comments ({{$post->allComments->count()}})</h3>
                                     <!-- Single Comment -->
@@ -125,75 +129,58 @@
                 </div>
                 <div class="col-lg-4 col-12">
                     <div class="main-sidebar">
-                        <!-- Single Widget -->
                         <div class="single-widget search">
                             <form class="form" method="GET" action="{{route('blog.search')}}">
-                                <input type="text" placeholder="Search Here..." name="search">
-                                <button class="button" type="sumbit"><i class="fa fa-search"></i></button>
+                                <input type="text" placeholder="Search articles..." name="search">
+                                <button class="button" type="submit" aria-label="Search blog"><i class="fa fa-search"></i></button>
                             </form>
                         </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
                         <div class="single-widget category">
-                            <h3 class="title">Blog Categories</h3>
+                            <h3 class="title">Categories</h3>
                             <ul class="categor-list">
-                                {{-- {{count(Helper::postCategoryList())}} --}}
-                                @foreach(Helper::postCategoryList('posts') as $cat)
-                                <li><a href="#">{{$cat->title}} </a></li>
+                                @foreach(Helper::postCategoryList('all') as $cat)
+                                    <li><a href="{{route('blog.category', $cat->slug)}}">{{$cat->title}}</a></li>
                                 @endforeach
                             </ul>
                         </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
                         <div class="single-widget recent-post">
-                            <h3 class="title">Recent post</h3>
-                            @foreach($recent_posts as $post)
-                                <!-- Single Post -->
+                            <h3 class="title">Recent Posts</h3>
+                            @foreach($recent_posts as $rpost)
                                 <div class="single-post">
                                     <div class="image">
-                                        <img src="{{$post->photo}}" alt="{{$post->photo}}">
+                                        <img src="{{$rpost->photo}}" alt="{{$rpost->title}}">
                                     </div>
                                     <div class="content">
-                                        <h5><a href="#">{{$post->title}}</a></h5>
+                                        <h5><a href="{{route('blog.detail', $rpost->slug)}}">{{$rpost->title}}</a></h5>
                                         <ul class="comment">
-                                            <li><i class="fa fa-calendar" aria-hidden="true"></i>{{$post->created_at->format('d M, y')}}</li>
-                                            <li><i class="fa fa-user" aria-hidden="true"></i>
-                                                {{$post->author_info->name ?? 'Anonymous'}}
-                                            </li>
+                                            <li><i class="fa fa-calendar" aria-hidden="true"></i> {{$rpost->created_at->format('d M, Y')}}</li>
+                                            <li><i class="fa fa-user" aria-hidden="true"></i> {{optional($rpost->author_info)->name ?? 'Editorial'}}</li>
                                         </ul>
                                     </div>
                                 </div>
-                                <!-- End Single Post -->
                             @endforeach
                         </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
                         <div class="single-widget side-tags">
                             <h3 class="title">Tags</h3>
                             <ul class="tag">
-                                @foreach(Helper::postTagList('posts') as $tag)
-                                    <li><a href="">{{$tag->title}}</a></li>
+                                @foreach(Helper::postTagList('all') as $tag)
+                                    <li><a href="{{route('blog.tag', $tag->title)}}">{{$tag->title}}</a></li>
                                 @endforeach
                             </ul>
                         </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
                         <div class="single-widget newsletter">
-                            <h3 class="title">Newslatter</h3>
+                            <h3 class="title">Newsletter</h3>
                             <div class="letter-inner">
-                                <h4>Subscribe & get news <br> latest updates.</h4>
+                                <h4>Get new articles &amp; store updates.</h4>
                                 <form action="{{route('subscribe')}}" method="POST">
                                     @csrf
                                     <div class="form-inner">
-                                        <input type="email" name="email" placeholder="Enter your email">
-                                        <button type="submit" class="btn mt-2">Submit</button>
+                                        <input type="email" name="email" placeholder="Enter your email" required>
+                                        <button type="submit" class="btn w-100 mt-2">Subscribe</button>
                                     </div>
                                 </form>
                             </div>
                         </div>
-                        <!--/ End Single Widget -->
                     </div>
                 </div>
             </div>
