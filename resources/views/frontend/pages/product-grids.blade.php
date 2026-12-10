@@ -1,6 +1,6 @@
 @extends('frontend.layouts.master')
 
-@section('title','Ecommerce Laravel || PRODUCT PAGE')
+@section('title', config('app.name') . ' | Shop')
 
 @section('main-content')
 	<!-- Breadcrumbs -->
@@ -10,8 +10,8 @@
                 <div class="col-12">
                     <div class="bread-inner">
                         <ul class="bread-list">
-                            <li><a href="index1.html">Home<i class="ti-arrow-right"></i></a></li>
-                            <li class="active"><a href="blog-single.html">Shop Grid</a></li>
+                            <li><a href="{{route('home')}}">Home<i class="ti-arrow-right"></i></a></li>
+                            <li class="active"><a href="javascript:void(0);">Products</a></li>
                         </ul>
                     </div>
                 </div>
@@ -23,6 +23,7 @@
     <!-- Product Style -->
     <form action="{{route('shop.filter')}}" method="POST">
         @csrf
+        <input type="hidden" name="view_mode" value="grid">
         <section class="product-area shop-sidebar shop section">
             <div class="container">
                 <div class="row">
@@ -32,32 +33,23 @@
                                 <div class="single-widget category">
                                     <h3 class="title">Categories</h3>
                                     <ul class="categor-list">
-										@php
-											// $category = new Category();
-											$menu=App\Models\Category::getAllParentWithChild();
-										@endphp
+										@php $menu = App\Models\Category::getAllParentWithChild(); @endphp
 										@if($menu)
-										<li>
 											@foreach($menu as $cat_info)
-													@if($cat_info->child_cat->count()>0)
-														<li><a href="{{route('product-cat',$cat_info->slug)}}">{{$cat_info->title}}</a>
-															<ul>
-																@foreach($cat_info->child_cat as $sub_menu)
-																	<li><a href="{{route('product-sub-cat',[$cat_info->slug,$sub_menu->slug])}}">{{$sub_menu->title}}</a></li>
-																@endforeach
-															</ul>
-														</li>
-													@else
-														<li><a href="{{route('product-cat',$cat_info->slug)}}">{{$cat_info->title}}</a></li>
-													@endif
+												@if($cat_info->child_cat->count() > 0)
+													<li>
+														<a href="{{route('product-cat', $cat_info->slug)}}">{{$cat_info->title}}</a>
+														<ul>
+															@foreach($cat_info->child_cat as $sub_menu)
+																<li><a href="{{route('product-sub-cat', [$cat_info->slug, $sub_menu->slug])}}">{{$sub_menu->title}}</a></li>
+															@endforeach
+														</ul>
+													</li>
+												@else
+													<li><a href="{{route('product-cat', $cat_info->slug)}}">{{$cat_info->title}}</a></li>
+												@endif
 											@endforeach
-										</li>
 										@endif
-                                        {{-- @foreach(Helper::productCategoryList('products') as $cat)
-                                            @if($cat->is_parent==1)
-												<li><a href="{{route('product-cat',$cat->slug)}}">{{$cat->title}}</a></li>
-											@endif
-                                        @endforeach --}}
                                     </ul>
                                 </div>
                                 <!--/ End Single Widget -->
@@ -171,8 +163,8 @@
                                                     @php
                                                         $photo=explode(',',$product->photo);
                                                     @endphp
-                                                    <img class="default-img" src="{{$photo[0]}}" alt="{{$photo[0]}}">
-                                                    <img class="hover-img" src="{{$photo[0]}}" alt="{{$photo[0]}}">
+                                                    <img class="default-img" src="{{$photo[0]}}" alt="{{$product->title}}">
+                                                    <img class="hover-img" src="{{$photo[0]}}" alt="{{$product->title}}">
                                                     @if($product->discount)
                                                                 <span class="price-dec">{{$product->discount}} % Off</span>
                                                     @endif
@@ -199,17 +191,20 @@
                                     </div>
                                 @endforeach
                             @else
-                                    <h4 class="text-warning" style="margin:100px auto;">There are no products.</h4>
+                                <div class="col-12 text-center py-5">
+                                    <h4 class="mb-2">No products found</h4>
+                                    <p class="text-muted mb-3">Try adjusting your filters or browse all products.</p>
+                                    <a href="{{route('product-grids')}}" class="btn">Reset Filters</a>
+                                </div>
                             @endif
-
-
-
                         </div>
+                        @if($products instanceof \Illuminate\Pagination\LengthAwarePaginator)
                         <div class="row">
                             <div class="col-md-12 justify-content-center d-flex">
-                                {{$products->appends($_GET)->links()}}
+                                {{$products->appends(request()->query())->links()}}
                             </div>
-                          </div>
+                        </div>
+                        @endif
 
                     </div>
                 </div>
@@ -261,8 +256,8 @@
                                                         <i class="yellow fa fa-star"></i>
                                                         <i class="fa fa-star"></i> --}}
                                                         @php
-                                                            $rate=DB::table('product_reviews')->where('product_id',$product->id)->avg('rate');
-                                                            $rate_count=DB::table('product_reviews')->where('product_id',$product->id)->count();
+                                                            $rate = (float) ($product->getReview->avg('rate') ?? 0);
+                                                            $rate_count = $product->getReview->count();
                                                         @endphp
                                                         @for($i=1; $i<=5; $i++)
                                                             @if($rate>=$i)
@@ -272,61 +267,22 @@
                                                             @endif
                                                         @endfor
                                                     </div>
-                                                    <a href="#"> ({{$rate_count}} customer review)</a>
+                                                    <a href="{{route('product-detail',$product->slug)}}#reviews"> ({{$rate_count}} {{ \Illuminate\Support\Str::plural('review', $rate_count) }})</a>
                                                 </div>
                                                 <div class="quickview-stock">
                                                     @if($product->stock >0)
                                                     <span><i class="fa fa-check-circle-o"></i> {{$product->stock}} in stock</span>
                                                     @else
-                                                    <span><i class="fa fa-times-circle-o text-danger"></i> {{$product->stock}} out stock</span>
+                                                    <span><i class="fa fa-times-circle-o text-danger"></i> Out of stock</span>
                                                     @endif
                                                 </div>
                                             </div>
                                             @php
-                                                $after_discount=($product->price-($product->price*$product->discount)/100);
+                                                $after_discount=($product->price-($product->price*($product->discount ?? 0))/100);
                                             @endphp
-                                            <h3><small><del class="text-muted">${{number_format($product->price,2)}}</del></small>    ${{number_format($after_discount,2)}}  </h3>
+                                            <h3>@if($product->discount > 0)<small><del class="text-muted">${{number_format($product->price,2)}}</del></small> @endif${{number_format($after_discount,2)}}</h3>
                                             <div class="quickview-peragraph">
                                                 <p>{!! html_entity_decode($product->summary) !!}</p>
-                                            </div>
-                                            @if($product->size)
-                                                <div class="size">
-                                                    <h4>Size</h4>
-                                                    <ul>
-                                                        @php
-                                                            $sizes=explode(',',$product->size);
-                                                            // dd($sizes);
-                                                        @endphp
-                                                        @foreach($sizes as $size)
-                                                        <li><a href="#" class="one">{{$size}}</a></li>
-                                                        @endforeach
-                                                    </ul>
-                                                </div>
-                                            @endif
-                                            <div class="size">
-                                                <div class="row">
-                                                    <div class="col-lg-6 col-12">
-                                                        <h5 class="title">Size</h5>
-                                                        <select>
-                                                            @php
-                                                            $sizes=explode(',',$product->size);
-                                                            // dd($sizes);
-                                                            @endphp
-                                                            @foreach($sizes as $size)
-                                                                <option>{{$size}}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                    {{-- <div class="col-lg-6 col-12">
-                                                        <h5 class="title">Color</h5>
-                                                        <select>
-                                                            <option selected="selected">orange</option>
-                                                            <option>purple</option>
-                                                            <option>black</option>
-                                                            <option>pink</option>
-                                                        </select>
-                                                    </div> --}}
-                                                </div>
                                             </div>
                                             <form action="{{route('single-add-to-cart')}}" method="POST">
                                                 @csrf
@@ -374,13 +330,18 @@
         display:inline-flex;
     }
     .filter_button{
-        /* height:20px; */
         text-align: center;
-        background:#F7941D;
-        padding:8px 16px;
-        margin-top:10px;
-        color: white;
+        background: var(--brand, #0f766e);
+        padding: 8px 18px;
+        margin-top: 10px;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
     }
+    .filter_button:hover { background: var(--brand-hover, #115e59); }
 </style>
 @endpush
 @push('scripts')
