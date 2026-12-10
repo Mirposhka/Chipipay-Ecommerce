@@ -53,21 +53,23 @@ class LoginController extends Controller
  
     public function Callback($provider)
     {
-        $userSocial =   Socialite::driver($provider)->stateless()->user();
-        $users      =   User::where(['email' => $userSocial->getEmail()])->first();
-        // dd($users);
-        if($users){
-            Auth::login($users);
-            return redirect('/')->with('success','You are login from '.$provider);
-        }else{
+        $userSocial = Socialite::driver($provider)->stateless()->user();
+        $user = User::where(['email' => $userSocial->getEmail()])->first();
+
+        if (!$user) {
             $user = User::create([
-                'name'          => $userSocial->getName(),
-                'email'         => $userSocial->getEmail(),
-                'image'         => $userSocial->getAvatar(),
-                'provider_id'   => $userSocial->getId(),
-                'provider'      => $provider,
+                'name' => $userSocial->getName() ?: $userSocial->getEmail(),
+                'email' => $userSocial->getEmail(),
+                'photo' => $userSocial->getAvatar(),
+                'provider_id' => $userSocial->getId(),
+                'provider' => $provider,
+                'role' => 'user',
+                'status' => 'active',
             ]);
-         return redirect()->route('home');
         }
+
+        Auth::login($user);
+        request()->session()->regenerate();
+        return redirect()->route('home')->with('success', 'Signed in with ' . ucfirst($provider) . '.');
     }
 }

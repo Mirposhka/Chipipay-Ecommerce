@@ -1,426 +1,443 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use App\Models\Banner;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\PostTag;
 use App\Models\PostCategory;
 use App\Models\Post;
-use App\Models\Cart;
 use App\Models\Brand;
 use App\User;
 use Auth;
 use Session;
 use Newsletter;
-use DB;
 use Hash;
-use Illuminate\Support\Str;
 use Illuminate\Http\Request;
+
 class FrontendController extends Controller
 {
-   
-    public function index(Request $request){
-        return redirect()->route($request->user()->role);
+    public function index(Request $request)
+    {
+        $role = optional($request->user())->role;
+        return redirect()->route($role === 'admin' ? 'admin' : 'user');
     }
 
-    public function home(){
-        $featured=Product::where('status','active')->where('is_featured',1)->orderBy('price','DESC')->limit(2)->get();
-        $posts=Post::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        $banners=Banner::where('status','active')->limit(3)->orderBy('id','DESC')->get();
-        // return $banner;
-        $products=Product::where('status','active')->orderBy('id','DESC')->limit(8)->get();
-        $category=Category::where('status','active')->where('is_parent',1)->orderBy('title','ASC')->get();
-        // return $category;
-        return view('frontend.index')
-                ->with('featured',$featured)
-                ->with('posts',$posts)
-                ->with('banners',$banners)
-                ->with('product_lists',$products)
-                ->with('category_lists',$category);
-    }   
+    public function home()
+    {
+        $featured = Product::with('cat_info')
+            ->where('status', 'active')
+            ->where('is_featured', 1)
+            ->orderBy('price', 'DESC')
+            ->limit(2)
+            ->get();
 
-    public function aboutUs(){
+        $posts = Post::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+        $banners = Banner::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+        $products = Product::with('getReview')->where('status', 'active')->orderBy('id', 'DESC')->limit(8)->get();
+        $latest_products = Product::where('status', 'active')->orderBy('id', 'DESC')->limit(6)->get();
+        $category = Category::where('status', 'active')->where('is_parent', 1)->orderBy('title', 'ASC')->get();
+
+        return view('frontend.index')
+            ->with('featured', $featured)
+            ->with('posts', $posts)
+            ->with('banners', $banners)
+            ->with('product_lists', $products)
+            ->with('latest_products', $latest_products)
+            ->with('category_lists', $category);
+    }
+
+    public function aboutUs()
+    {
         return view('frontend.pages.about-us');
     }
 
-    public function contact(){
+    public function contact()
+    {
         return view('frontend.pages.contact');
     }
 
-    public function productDetail($slug){
-        $product_detail= Product::getProductBySlug($slug);
-        // dd($product_detail);
-        return view('frontend.pages.product_detail')->with('product_detail',$product_detail);
+    public function productDetail($slug)
+    {
+        $product_detail = Product::getProductBySlug($slug);
+        abort_if(!$product_detail || $product_detail->status !== 'active', 404);
+
+        return view('frontend.pages.product_detail')->with('product_detail', $product_detail);
     }
 
-    public function productGrids(){
-        $products=Product::query();
-        
-        if(!empty($_GET['category'])){
-            $slug=explode(',',$_GET['category']);
-            // dd($slug);
-            $cat_ids=Category::select('id')->whereIn('slug',$slug)->pluck('id')->toArray();
-            // dd($cat_ids);
-            $products->whereIn('cat_id',$cat_ids);
-            // return $products;
-        }
-        if(!empty($_GET['brand'])){
-            $slugs=explode(',',$_GET['brand']);
-            $brand_ids=Brand::select('id')->whereIn('slug',$slugs)->pluck('id')->toArray();
-            return $brand_ids;
-            $products->whereIn('brand_id',$brand_ids);
-        }
-        if(!empty($_GET['sortBy'])){
-            if($_GET['sortBy']=='title'){
-                $products=$products->where('status','active')->orderBy('title','ASC');
-            }
-            if($_GET['sortBy']=='price'){
-                $products=$products->orderBy('price','ASC');
+    private function buildProductListing(Request $request, int $defaultPerPage)
+    {
+        $products = Product::with('getReview')->where('status', 'active');
+
+        if ($request->filled('category')) {
+            $slugs = array_filter(explode(',', $request->query('category')));
+            $catIds = Category::whereIn('slug', $slugs)->pluck('id')->toArray();
+            if (!empty($catIds)) {
+                $products->whereIn('cat_id', $catIds);
             }
         }
 
-        if(!empty($_GET['price'])){
-            $price=explode('-',$_GET['price']);
-            // return $price;
-            // if(isset($price[0]) && is_numeric($price[0])) $price[0]=floor(Helper::base_amount($price[0]));
-            // if(isset($price[1]) && is_numeric($price[1])) $price[1]=ceil(Helper::base_amount($price[1]));
-            
-            $products->whereBetween('price',$price);
+        if ($request->filled('brand')) {
+            $slugs = array_filter(explode(',', $request->query('brand')));
+            $brandIds = Brand::whereIn('slug', $slugs)->pluck('id')->toArray();
+            if (!empty($brandIds)) {
+                $products->whereIn('brand_id', $brandIds);
+            }
         }
 
-        $recent_products=Product::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        // Sort by number
-        if(!empty($_GET['show'])){
-            $products=$products->where('status','active')->paginate($_GET['show']);
+        if ($request->filled('price')) {
+            $price = explode('-', $request->query('price'));
+            if (count($price) === 2 && is_numeric($price[0]) && is_numeric($price[1])) {
+                $products->whereBetween('price', [(float) $price[0], (float) $price[1]]);
+            }
         }
-        else{
-            $products=$products->where('status','active')->paginate(9);
-        }
-        // Sort by name , price, category
 
-      
-        return view('frontend.pages.product-grids')->with('products',$products)->with('recent_products',$recent_products);
+        $sortBy = $request->query('sortBy');
+        if ($sortBy === 'title') {
+            $products->orderBy('title', 'ASC');
+        } elseif ($sortBy === 'price') {
+            $products->orderBy('price', 'ASC');
+        } elseif ($sortBy === 'category') {
+            $products->orderBy('cat_id', 'ASC');
+        } elseif ($sortBy === 'brand') {
+            $products->orderBy('brand_id', 'ASC');
+        } else {
+            $products->orderBy('id', 'DESC');
+        }
+
+        $perPage = (int) $request->query('show', $defaultPerPage);
+        if ($perPage < 1 || $perPage > 60) {
+            $perPage = $defaultPerPage;
+        }
+
+        return $products->paginate($perPage);
     }
-    public function productLists(){
-        $products=Product::query();
-        
-        if(!empty($_GET['category'])){
-            $slug=explode(',',$_GET['category']);
-            // dd($slug);
-            $cat_ids=Category::select('id')->whereIn('slug',$slug)->pluck('id')->toArray();
-            // dd($cat_ids);
-            $products->whereIn('cat_id',$cat_ids)->paginate;
-            // return $products;
-        }
-        if(!empty($_GET['brand'])){
-            $slugs=explode(',',$_GET['brand']);
-            $brand_ids=Brand::select('id')->whereIn('slug',$slugs)->pluck('id')->toArray();
-            return $brand_ids;
-            $products->whereIn('brand_id',$brand_ids);
-        }
-        if(!empty($_GET['sortBy'])){
-            if($_GET['sortBy']=='title'){
-                $products=$products->where('status','active')->orderBy('title','ASC');
-            }
-            if($_GET['sortBy']=='price'){
-                $products=$products->orderBy('price','ASC');
-            }
-        }
 
-        if(!empty($_GET['price'])){
-            $price=explode('-',$_GET['price']);
-            // return $price;
-            // if(isset($price[0]) && is_numeric($price[0])) $price[0]=floor(Helper::base_amount($price[0]));
-            // if(isset($price[1]) && is_numeric($price[1])) $price[1]=ceil(Helper::base_amount($price[1]));
-            
-            $products->whereBetween('price',$price);
-        }
+    public function productGrids(Request $request)
+    {
+        $products = $this->buildProductListing($request, 9);
+        $recent_products = Product::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
 
-        $recent_products=Product::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        // Sort by number
-        if(!empty($_GET['show'])){
-            $products=$products->where('status','active')->paginate($_GET['show']);
-        }
-        else{
-            $products=$products->where('status','active')->paginate(6);
-        }
-        // Sort by name , price, category
-
-      
-        return view('frontend.pages.product-lists')->with('products',$products)->with('recent_products',$recent_products);
+        return view('frontend.pages.product-grids')
+            ->with('products', $products)
+            ->with('recent_products', $recent_products);
     }
-    public function productFilter(Request $request){
-            $data= $request->all();
-            // return $data;
-            $showURL="";
-            if(!empty($data['show'])){
-                $showURL .='&show='.$data['show'];
-            }
 
-            $sortByURL='';
-            if(!empty($data['sortBy'])){
-                $sortByURL .='&sortBy='.$data['sortBy'];
-            }
+    public function productLists(Request $request)
+    {
+        $products = $this->buildProductListing($request, 6);
+        $recent_products = Product::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
 
-            $catURL="";
-            if(!empty($data['category'])){
-                foreach($data['category'] as $category){
-                    if(empty($catURL)){
-                        $catURL .='&category='.$category;
+        return view('frontend.pages.product-lists')
+            ->with('products', $products)
+            ->with('recent_products', $recent_products);
+    }
+
+    public function productFilter(Request $request)
+    {
+        $params = [];
+
+        if ($request->filled('show')) {
+            $params['show'] = $request->input('show');
+        }
+        if ($request->filled('sortBy')) {
+            $params['sortBy'] = $request->input('sortBy');
+        }
+        if ($request->filled('category')) {
+            $categories = (array) $request->input('category');
+            $params['category'] = implode(',', array_filter($categories));
+        }
+        if ($request->filled('brand')) {
+            $brands = (array) $request->input('brand');
+            $params['brand'] = implode(',', array_filter($brands));
+        }
+        if ($request->filled('price_range')) {
+            $params['price'] = $request->input('price_range');
+        }
+
+        $targetRoute = $request->input('view_mode') === 'list' ? 'product-lists' : 'product-grids';
+        return redirect()->route($targetRoute, $params);
+    }
+
+    public function productSearch(Request $request)
+    {
+        $term = trim((string) $request->input('search', ''));
+        $catSlug = trim((string) $request->input('category', ''));
+
+        $query = Product::with('getReview')->where('status', 'active');
+
+        if ($catSlug !== '') {
+            $cat = Category::where('slug', $catSlug)->first();
+            if ($cat) {
+                $query->where('cat_id', $cat->id);
+            }
+        }
+
+        if ($term !== '') {
+            $query->where(function ($q) use ($term) {
+                $q->where('title', 'like', '%' . $term . '%')
+                    ->orWhere('slug', 'like', '%' . $term . '%')
+                    ->orWhere('description', 'like', '%' . $term . '%')
+                    ->orWhere('summary', 'like', '%' . $term . '%');
+            });
+        }
+
+        $products = $query->orderBy('id', 'DESC')->paginate(9);
+        $recent_products = Product::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+
+        return view('frontend.pages.product-grids')
+            ->with('products', $products)
+            ->with('recent_products', $recent_products);
+    }
+
+    public function productBrand(Request $request)
+    {
+        $brand = Brand::where('slug', $request->slug)->where('status', 'active')->first();
+        abort_if(!$brand, 404);
+
+        $products = Product::with('getReview')
+            ->where('status', 'active')
+            ->where('brand_id', $brand->id)
+            ->orderBy('id', 'DESC')
+            ->paginate(9);
+
+        $recent_products = Product::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+        $view = $request->query('view') === 'list' ? 'frontend.pages.product-lists' : 'frontend.pages.product-grids';
+
+        return view($view)->with('products', $products)->with('recent_products', $recent_products);
+    }
+
+    public function productCat(Request $request)
+    {
+        $category = Category::where('slug', $request->slug)->where('status', 'active')->first();
+        abort_if(!$category, 404);
+
+        $products = Product::with('getReview')
+            ->where('status', 'active')
+            ->where('cat_id', $category->id)
+            ->orderBy('id', 'DESC')
+            ->paginate(9);
+
+        $recent_products = Product::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+        $view = $request->query('view') === 'list' ? 'frontend.pages.product-lists' : 'frontend.pages.product-grids';
+
+        return view($view)->with('products', $products)->with('recent_products', $recent_products);
+    }
+
+    public function productSubCat(Request $request)
+    {
+        $subCategory = Category::where('slug', $request->sub_slug)->where('status', 'active')->first();
+        abort_if(!$subCategory, 404);
+
+        $products = Product::with('getReview')
+            ->where('status', 'active')
+            ->where('child_cat_id', $subCategory->id)
+            ->orderBy('id', 'DESC')
+            ->paginate(9);
+
+        $recent_products = Product::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+        $view = $request->query('view') === 'list' ? 'frontend.pages.product-lists' : 'frontend.pages.product-grids';
+
+        return view($view)->with('products', $products)->with('recent_products', $recent_products);
+    }
+
+    public function blog(Request $request)
+    {
+        $post = Post::with('author_info')->where('status', 'active');
+
+        if ($request->filled('category')) {
+            $slugs = array_filter(explode(',', $request->query('category')));
+            $catIds = PostCategory::whereIn('slug', $slugs)->pluck('id')->toArray();
+            if (!empty($catIds)) {
+                $post->whereIn('post_cat_id', $catIds);
+            }
+        }
+
+        if ($request->filled('tag')) {
+            $tags = array_filter(explode(',', $request->query('tag')));
+            if (!empty($tags)) {
+                $post->where(function ($q) use ($tags) {
+                    foreach ($tags as $tag) {
+                        $q->orWhere('tags', 'like', '%' . $tag . '%');
                     }
-                    else{
-                        $catURL .=','.$category;
-                    }
-                }
-            }
-
-            $brandURL="";
-            if(!empty($data['brand'])){
-                foreach($data['brand'] as $brand){
-                    if(empty($brandURL)){
-                        $brandURL .='&brand='.$brand;
-                    }
-                    else{
-                        $brandURL .=','.$brand;
-                    }
-                }
-            }
-            // return $brandURL;
-
-            $priceRangeURL="";
-            if(!empty($data['price_range'])){
-                $priceRangeURL .='&price='.$data['price_range'];
-            }
-            if(request()->is('e-shop.loc/product-grids')){
-                return redirect()->route('product-grids',$catURL.$brandURL.$priceRangeURL.$showURL.$sortByURL);
-            }
-            else{
-                return redirect()->route('product-lists',$catURL.$brandURL.$priceRangeURL.$showURL.$sortByURL);
-            }
-    }
-    public function productSearch(Request $request){
-        $recent_products=Product::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        $products=Product::orwhere('title','like','%'.$request->search.'%')
-                    ->orwhere('slug','like','%'.$request->search.'%')
-                    ->orwhere('description','like','%'.$request->search.'%')
-                    ->orwhere('summary','like','%'.$request->search.'%')
-                    ->orwhere('price','like','%'.$request->search.'%')
-                    ->orderBy('id','DESC')
-                    ->paginate('9');
-        return view('frontend.pages.product-grids')->with('products',$products)->with('recent_products',$recent_products);
-    }
-
-    public function productBrand(Request $request){
-        $products=Brand::getProductByBrand($request->slug);
-        $recent_products=Product::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        if(request()->is('e-shop.loc/product-grids')){
-            return view('frontend.pages.product-grids')->with('products',$products->products)->with('recent_products',$recent_products);
-        }
-        else{
-            return view('frontend.pages.product-lists')->with('products',$products->products)->with('recent_products',$recent_products);
-        }
-
-    }
-    public function productCat(Request $request){
-        $products=Category::getProductByCat($request->slug);
-        // return $request->slug;
-        $recent_products=Product::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-
-        if(request()->is('e-shop.loc/product-grids')){
-            return view('frontend.pages.product-grids')->with('products',$products->products)->with('recent_products',$recent_products);
-        }
-        else{
-            return view('frontend.pages.product-lists')->with('products',$products->products)->with('recent_products',$recent_products);
-        }
-
-    }
-    public function productSubCat(Request $request){
-        $products=Category::getProductBySubCat($request->sub_slug);
-        // return $products;
-        $recent_products=Product::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-
-        if(request()->is('e-shop.loc/product-grids')){
-            return view('frontend.pages.product-grids')->with('products',$products->sub_products)->with('recent_products',$recent_products);
-        }
-        else{
-            return view('frontend.pages.product-lists')->with('products',$products->sub_products)->with('recent_products',$recent_products);
-        }
-
-    }
-
-    public function blog(){
-        $post=Post::query();
-        
-        if(!empty($_GET['category'])){
-            $slug=explode(',',$_GET['category']);
-            // dd($slug);
-            $cat_ids=PostCategory::select('id')->whereIn('slug',$slug)->pluck('id')->toArray();
-            return $cat_ids;
-            $post->whereIn('post_cat_id',$cat_ids);
-            // return $post;
-        }
-        if(!empty($_GET['tag'])){
-            $slug=explode(',',$_GET['tag']);
-            // dd($slug);
-            $tag_ids=PostTag::select('id')->whereIn('slug',$slug)->pluck('id')->toArray();
-            // return $tag_ids;
-            $post->where('post_tag_id',$tag_ids);
-            // return $post;
-        }
-
-        if(!empty($_GET['show'])){
-            $post=$post->where('status','active')->orderBy('id','DESC')->paginate($_GET['show']);
-        }
-        else{
-            $post=$post->where('status','active')->orderBy('id','DESC')->paginate(9);
-        }
-        // $post=Post::where('status','active')->paginate(8);
-        $rcnt_post=Post::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        return view('frontend.pages.blog')->with('posts',$post)->with('recent_posts',$rcnt_post);
-    }
-
-    public function blogDetail($slug){
-        $post=Post::getPostBySlug($slug);
-        $rcnt_post=Post::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        // return $post;
-        return view('frontend.pages.blog-detail')->with('post',$post)->with('recent_posts',$rcnt_post);
-    }
-
-    public function blogSearch(Request $request){
-        // return $request->all();
-        $rcnt_post=Post::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        $posts=Post::orwhere('title','like','%'.$request->search.'%')
-            ->orwhere('quote','like','%'.$request->search.'%')
-            ->orwhere('summary','like','%'.$request->search.'%')
-            ->orwhere('description','like','%'.$request->search.'%')
-            ->orwhere('slug','like','%'.$request->search.'%')
-            ->orderBy('id','DESC')
-            ->paginate(8);
-        return view('frontend.pages.blog')->with('posts',$posts)->with('recent_posts',$rcnt_post);
-    }
-
-    public function blogFilter(Request $request){
-        $data=$request->all();
-        // return $data;
-        $catURL="";
-        if(!empty($data['category'])){
-            foreach($data['category'] as $category){
-                if(empty($catURL)){
-                    $catURL .='&category='.$category;
-                }
-                else{
-                    $catURL .=','.$category;
-                }
+                });
             }
         }
 
-        $tagURL="";
-        if(!empty($data['tag'])){
-            foreach($data['tag'] as $tag){
-                if(empty($tagURL)){
-                    $tagURL .='&tag='.$tag;
-                }
-                else{
-                    $tagURL .=','.$tag;
-                }
-            }
+        $perPage = (int) $request->query('show', 9);
+        if ($perPage < 1 || $perPage > 50) {
+            $perPage = 9;
         }
-        // return $tagURL;
-            // return $catURL;
-        return redirect()->route('blog',$catURL.$tagURL);
+
+        $posts = $post->orderBy('id', 'DESC')->paginate($perPage);
+        $rcnt_post = Post::with('author_info')->where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+
+        return view('frontend.pages.blog')->with('posts', $posts)->with('recent_posts', $rcnt_post);
     }
 
-    public function blogByCategory(Request $request){
-        $post=PostCategory::getBlogByCategory($request->slug);
-        $rcnt_post=Post::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        return view('frontend.pages.blog')->with('posts',$post->post)->with('recent_posts',$rcnt_post);
+    public function blogDetail($slug)
+    {
+        $post = Post::getPostBySlug($slug);
+        abort_if(!$post, 404);
+
+        $rcnt_post = Post::with('author_info')->where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+        return view('frontend.pages.blog-detail')->with('post', $post)->with('recent_posts', $rcnt_post);
     }
 
-    public function blogByTag(Request $request){
-        // dd($request->slug);
-        $post=Post::getBlogByTag($request->slug);
-        // return $post;
-        $rcnt_post=Post::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        return view('frontend.pages.blog')->with('posts',$post)->with('recent_posts',$rcnt_post);
+    public function blogSearch(Request $request)
+    {
+        $term = trim((string) $request->input('search', ''));
+        $rcnt_post = Post::with('author_info')->where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+
+        $query = Post::with('author_info')->where('status', 'active');
+        if ($term !== '') {
+            $query->where(function ($q) use ($term) {
+                $q->where('title', 'like', '%' . $term . '%')
+                    ->orWhere('quote', 'like', '%' . $term . '%')
+                    ->orWhere('summary', 'like', '%' . $term . '%')
+                    ->orWhere('description', 'like', '%' . $term . '%')
+                    ->orWhere('slug', 'like', '%' . $term . '%');
+            });
+        }
+
+        $posts = $query->orderBy('id', 'DESC')->paginate(8);
+        return view('frontend.pages.blog')->with('posts', $posts)->with('recent_posts', $rcnt_post);
+    }
+
+    public function blogFilter(Request $request)
+    {
+        $params = [];
+        if ($request->filled('category')) {
+            $params['category'] = implode(',', array_filter((array) $request->input('category')));
+        }
+        if ($request->filled('tag')) {
+            $params['tag'] = implode(',', array_filter((array) $request->input('tag')));
+        }
+
+        return redirect()->route('blog', $params);
+    }
+
+    public function blogByCategory(Request $request)
+    {
+        $category = PostCategory::where('slug', $request->slug)->where('status', 'active')->first();
+        abort_if(!$category, 404);
+
+        $posts = Post::with('author_info')
+            ->where('status', 'active')
+            ->where('post_cat_id', $category->id)
+            ->orderBy('id', 'DESC')
+            ->paginate(9);
+
+        $rcnt_post = Post::with('author_info')->where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+        return view('frontend.pages.blog')->with('posts', $posts)->with('recent_posts', $rcnt_post);
+    }
+
+    public function blogByTag(Request $request)
+    {
+        $tag = trim((string) $request->slug);
+        $posts = Post::with('author_info')
+            ->where('status', 'active')
+            ->where('tags', 'like', '%' . $tag . '%')
+            ->orderBy('id', 'DESC')
+            ->paginate(9);
+
+        $rcnt_post = Post::with('author_info')->where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+        return view('frontend.pages.blog')->with('posts', $posts)->with('recent_posts', $rcnt_post);
     }
 
     // Login
-    public function login(){
+    public function login()
+    {
         return view('frontend.pages.login');
     }
-    public function loginSubmit(Request $request){
-        $data= $request->all();
-        if(Auth::attempt(['email' => $data['email'], 'password' => $data['password'],'status'=>'active'])){
-            Session::put('user',$data['email']);
-            request()->session()->flash('success','Logged in successfully!');
-            return redirect()->route('home');
+
+    public function loginSubmit(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|string',
+        ]);
+
+        $remember = $request->boolean('remember');
+
+        if (Auth::attempt(['email' => $validated['email'], 'password' => $validated['password'], 'status' => 'active'], $remember)) {
+            $request->session()->regenerate();
+            return redirect()->intended(route('home'))->with('success', 'Signed in successfully.');
         }
-        else{
-            request()->session()->flash('error','Invalid email and password pleas try again!');
-            return redirect()->back();
-        }
+
+        return redirect()->back()
+            ->withInput($request->only('email'))
+            ->with('error', 'Invalid email or password. Please try again.');
     }
 
-    public function logout(){
+    public function logout(Request $request)
+    {
         Session::forget('user');
         Auth::logout();
-        request()->session()->flash('success','Logged out successfully');
-        return back();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home')->with('success', 'Signed out successfully.');
     }
 
-    public function register(){
+    public function register()
+    {
         return view('frontend.pages.register');
     }
-    public function registerSubmit(Request $request){
-        // return $request->all();
-        $this->validate($request,[
-            'name'=>'string|required|min:2',
-            'email'=>'string|required|unique:users,email',
-            'password'=>'required|min:6|confirmed',
+
+    public function registerSubmit(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'string|required|min:2|max:100',
+            'email' => 'email|required|unique:users,email|max:150',
+            'password' => 'required|string|min:6|confirmed',
         ]);
-        $data=$request->all();
-        // dd($data);
-        $check=$this->create($data);
-        Session::put('user',$data['email']);
-        if($check){
-            request()->session()->flash('success','Registered successfully');
-            return redirect()->route('home');
+
+        $user = $this->create($validated);
+
+        if ($user) {
+            Auth::login($user);
+            $request->session()->regenerate();
+            return redirect()->route('home')->with('success', 'Account created. Welcome!');
         }
-        else{
-            request()->session()->flash('error','Please try again!');
-            return back();
-        }
-    }
-    public function create(array $data){
-        return User::create([
-            'name'=>$data['name'],
-            'email'=>$data['email'],
-            'password'=>Hash::make($data['password']),
-            'status'=>'active'
-            ]);
-    }
-    // Reset password
-    public function showResetForm(){
-        return view('auth.passwords.old-reset');
+
+        return back()->withInput($request->only('name', 'email'))->with('error', 'Registration failed. Please try again.');
     }
 
-    public function subscribe(Request $request){
-        if(! Newsletter::isSubscribed($request->email)){
-                Newsletter::subscribePending($request->email);
-                if(Newsletter::lastActionSucceeded()){
-                    request()->session()->flash('success','Subscribed! Please check your email');
-                    return redirect()->route('home');
-                }
-                else{
-                    Newsletter::getLastError();
-                    return back()->with('error','Something went wrong! please try again');
-                }
-            }
-            else{
-                request()->session()->flash('error','Already Subscribed');
-                return back();
-            }
+    public function create(array $data)
+    {
+        return User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'role' => 'user',
+            'status' => 'active',
+        ]);
     }
-    
+
+    public function showResetForm()
+    {
+        return view('auth.passwords.email');
+    }
+
+    public function subscribe(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => 'required|email|max:150',
+        ]);
+
+        try {
+            if (!Newsletter::isSubscribed($validated['email'])) {
+                Newsletter::subscribePending($validated['email']);
+                if (Newsletter::lastActionSucceeded()) {
+                    return redirect()->back()->with('success', 'Subscribed. Please check your inbox to confirm.');
+                }
+                return back()->with('error', 'Unable to subscribe right now. Please try again later.');
+            }
+            return back()->with('error', 'This email is already subscribed.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Newsletter service is currently unavailable.');
+        }
+    }
 }
