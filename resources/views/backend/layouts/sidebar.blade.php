@@ -1,18 +1,16 @@
-<ul class="navbar-nav bg-gradient-info sidebar sidebar-dark accordion" id="accordionSidebar">
+<ul class="navbar-nav bg-slate-900 sidebar sidebar-dark accordion" id="accordionSidebar">
 
     <!-- Sidebar - Brand -->
     <a class="sidebar-brand d-flex align-items-center justify-content-center" href="{{route('admin')}}">
-      <div class="sidebar-brand-icon rotate-n-15">
-        <i class="fas fa-cart-arrow-down"></i>
+      <div class="sidebar-brand-icon">
+        <i class="fas fa-store"></i>
       </div>
       <div class="sidebar-brand-text mx-3">Admin</div>
     </a>
 
-    <!-- Divider -->
     <hr class="sidebar-divider my-0">
 
-    <!-- Nav Item - Dashboard -->
-    <li class="nav-item active">
+    <li class="nav-item {{ request()->routeIs('admin') ? 'active' : '' }}">
       <a class="nav-link" href="{{route('admin')}}">
         <i class="fas fa-fw fa-tachometer-alt"></i>
         <span>Dashboard</span></a>
@@ -115,17 +113,17 @@
     </li>
 
     <!--Orders -->
-    <li class="nav-item">
+    <li class="nav-item {{ request()->routeIs('order.*') ? 'active' : '' }}">
         <a class="nav-link" href="{{route('order.index')}}">
-            <i class="fas fa-cart-plus"></i>
+            <i class="fas fa-shopping-bag"></i>
             <span>Orders</span>
         </a>
     </li>
 
     <!-- Reviews -->
-    <li class="nav-item">
+    <li class="nav-item {{ request()->routeIs('review.*') ? 'active' : '' }}">
         <a class="nav-link" href="{{route('review.index')}}">
-            <i class="fas fa-comments"></i>
+            <i class="fas fa-star"></i>
             <span>Reviews</span></a>
     </li>
     
@@ -185,9 +183,9 @@
     </li>
 
       <!-- Comments -->
-      <li class="nav-item">
+      <li class="nav-item {{ request()->routeIs('comment.*') ? 'active' : '' }}">
         <a class="nav-link" href="{{route('comment.index')}}">
-            <i class="fas fa-comments fa-chart-area"></i>
+            <i class="fas fa-comments"></i>
             <span>Comments</span>
         </a>
       </li>
@@ -199,19 +197,19 @@
     <div class="sidebar-heading">
         General Settings
     </div>
-    <li class="nav-item">
+    <li class="nav-item {{ request()->routeIs('coupon.*') ? 'active' : '' }}">
       <a class="nav-link" href="{{route('coupon.index')}}">
-          <i class="fas fa-table"></i>
-          <span>Coupon</span></a>
+          <i class="fas fa-ticket-alt"></i>
+          <span>Coupons</span></a>
     </li>
      <!-- Users -->
-     <li class="nav-item">
+     <li class="nav-item {{ request()->routeIs('users.*') ? 'active' : '' }}">
         <a class="nav-link" href="{{route('users.index')}}">
             <i class="fas fa-users"></i>
             <span>Users</span></a>
     </li>
      <!-- General settings -->
-     <li class="nav-item">
+     <li class="nav-item {{ request()->routeIs('settings') ? 'active' : '' }}">
         <a class="nav-link" href="{{route('settings')}}">
             <i class="fas fa-cog"></i>
             <span>Settings</span></a>
