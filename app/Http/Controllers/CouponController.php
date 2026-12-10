@@ -71,42 +71,31 @@ class CouponController extends Controller
      */
     public function edit($id)
     {
-        $coupon=Coupon::find($id);
-        if($coupon){
-            return view('backend.coupon.edit')->with('coupon',$coupon);
+        $coupon = Coupon::find($id);
+        if ($coupon) {
+            return view('backend.coupon.edit')->with('coupon', $coupon);
         }
-        else{
-            return view('backend.coupon.index')->with('error','Coupon not found');
-        }
+
+        return redirect()->route('coupon.index')->with('error', 'Coupon not found.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, $id)
     {
-        $coupon=Coupon::find($id);
-        $this->validate($request,[
-            'code'=>'string|required',
-            'type'=>'required|in:fixed,percent',
-            'value'=>'required|numeric',
-            'status'=>'required|in:active,inactive'
+        $coupon = Coupon::findOrFail($id);
+        $validated = $request->validate([
+            'code' => 'string|required|unique:coupons,code,' . $coupon->id,
+            'type' => 'required|in:fixed,percent',
+            'value' => 'required|numeric|min:0',
+            'status' => 'required|in:active,inactive',
         ]);
-        $data=$request->all();
-        
-        $status=$coupon->fill($data)->save();
-        if($status){
-            request()->session()->flash('success','Coupon updated');
-        }
-        else{
-            request()->session()->flash('error','Please try again!!');
-        }
+
+        $status = $coupon->fill($validated)->save();
+        request()->session()->flash(
+            $status ? 'success' : 'error',
+            $status ? 'Coupon updated.' : 'Unable to update coupon. Please try again.'
+        );
+
         return redirect()->route('coupon.index');
-        
     }
 
     /**
@@ -134,24 +123,36 @@ class CouponController extends Controller
         }
     }
 
-    public function couponStore(Request $request){
-        // return $request->all();
-        $coupon=Coupon::where('code',$request->code)->first();
-        // dd($coupon);
-        if(!$coupon){
-            request()->session()->flash('error','Invalid coupon code, Please try again');
-            return back();
+    public function couponStore(Request $request)
+    {
+        $request->validate([
+            'code' => 'required|string|max:100',
+        ]);
+
+        $coupon = Coupon::where('code', trim($request->code))
+            ->where('status', 'active')
+            ->first();
+
+        if (!$coupon) {
+            return back()->with('error', 'Invalid or inactive coupon code.');
         }
-        if($coupon){
-            $total_price=Cart::where('user_id',auth()->user()->id)->where('order_id',null)->sum('price');
-            // dd($total_price);
-            session()->put('coupon',[
-                'id'=>$coupon->id,
-                'code'=>$coupon->code,
-                'value'=>$coupon->discount($total_price)
-            ]);
-            request()->session()->flash('success','Coupon successfully applied');
-            return redirect()->back();
+
+        $totalPrice = (float) Cart::where('user_id', auth()->id())
+            ->whereNull('order_id')
+            ->sum('amount');
+
+        if ($totalPrice <= 0) {
+            return back()->with('error', 'Add items to your cart before applying a coupon.');
         }
+
+        $discountValue = min($totalPrice, round((float) $coupon->discount($totalPrice), 2));
+
+        session()->put('coupon', [
+            'id' => $coupon->id,
+            'code' => $coupon->code,
+            'value' => $discountValue,
+        ]);
+
+        return redirect()->back()->with('success', 'Coupon applied successfully.');
     }
 }
