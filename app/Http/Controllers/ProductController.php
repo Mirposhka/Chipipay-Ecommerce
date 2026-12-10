@@ -70,6 +70,7 @@ class ProductController extends Controller
         }
         $data['slug']=$slug;
         $data['is_featured']=$request->input('is_featured',0);
+        $data['discount']=$request->input('discount',0) ?? 0;
         $size=$request->input('size');
         if($size){
             $data['size']=implode(',',$size);
@@ -148,6 +149,7 @@ class ProductController extends Controller
 
         $data=$request->all();
         $data['is_featured']=$request->input('is_featured',0);
+        $data['discount']=$request->input('discount',0) ?? 0;
         $size=$request->input('size');
         if($size){
             $data['size']=implode(',',$size);
