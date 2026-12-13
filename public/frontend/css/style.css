@@ -1131,7 +1131,6 @@ Version:1.0
 }
 .hero-slider .single-slider {
 	height: auto;
-	background-image: url('https://via.placeholder.com/1900x700');
 	background-size: cover;
 	background-position: center;
 	background-repeat: no-repeat;
@@ -1289,7 +1288,6 @@ Version:1.0
 /* Hero Area 3 */
 .hero-area3{}
 .hero-area3 .big-content{
-	background-image: url('https://via.placeholder.com/850x530');
 	background-size: cover;
 	background-position: center;
 	background-repeat: no-repeat;
@@ -1330,12 +1328,6 @@ Version:1.0
 	background-repeat: no-repeat;
 	margin-top:30px;
 	position:relative;
-}
-.hero-area3 .small-content.first{
-	background-image: url('https://via.placeholder.com/450x300');
-}
-.hero-area3 .small-content.secound{
-	background-image: url('https://via.placeholder.com/450x300');
 }
 .hero-area3 .small-content .inner {
 	padding: 30px;

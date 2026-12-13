@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+
 class UsersTableSeeder extends Seeder
 {
     /**
@@ -11,23 +13,45 @@ class UsersTableSeeder extends Seeder
      */
     public function run()
     {
-        $data=array(
+        $password = Hash::make('password');
+
+        $data = array(
             array(
-                'name'=>'CodeAstro',
-                'email'=>'admin@mail.com',
-                'password'=>'$2y$12$j9/4H.zFYI7Xb3ReOemaMOArGz7C88ID8s3BGAaYk4DlrI4M71WAW',
-                'role'=>'admin',
-                'status'=>'active'
+                'name' => 'ChiPipay Admin',
+                'email' => 'admin@chipipay.test',
+                'password' => $password,
+                'role' => 'admin',
+                'status' => 'active'
             ),
             array(
-                'name'=>'Customer A',
-                'email'=>'customer@mail.com',
-                'password'=>'$2y$12$j9/4H.zFYI7Xb3ReOemaMOArGz7C88ID8s3BGAaYk4DlrI4M71WAW',
-                'role'=>'user',
-                'status'=>'active'
+                'name' => 'Demo Customer',
+                'email' => 'customer@chipipay.test',
+                'password' => $password,
+                'role' => 'user',
+                'status' => 'active'
+            ),
+            array(
+                'name' => 'Sofia Reyes',
+                'email' => 'sofia@chipipay.test',
+                'password' => $password,
+                'role' => 'user',
+                'status' => 'active'
+            ),
+            array(
+                'name' => 'Marco Santos',
+                'email' => 'marco@chipipay.test',
+                'password' => $password,
+                'role' => 'user',
+                'status' => 'active'
             ),
         );
 
-        DB::table('users')->insert($data);
+        DB::table('users')->insertOrIgnore($data);
+
+        // Keep existing demo accounts from earlier seeds consistent.
+        DB::table('users')->whereNull('created_at')->update(array(
+            'created_at' => now(),
+            'updated_at' => now(),
+        ));
     }
 }
