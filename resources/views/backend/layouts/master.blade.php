@@ -23,8 +23,10 @@
         <!-- End of Topbar -->
 
         <!-- Begin Page Content -->
-        @yield('main-content')
-        <!-- /.container-fluid -->
+        <main class="portal-page-shell">
+          @yield('main-content')
+        </main>
+        <!-- /.portal-page-shell -->
 
       </div>
       <!-- End of Main Content -->

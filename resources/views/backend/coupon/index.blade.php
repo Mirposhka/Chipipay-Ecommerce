@@ -8,9 +8,9 @@
             @include('backend.layouts.notification')
          </div>
      </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Coupon List</h6>
-      <a href="{{route('coupon.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add Coupon</a>
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+      <h6 class="m-0 font-weight-bold">Discount Coupons</h6>
+      <a href="{{route('coupon.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Coupon</a>
     </div>
     <div class="card-body">
       <div class="table-responsive">
@@ -41,7 +41,7 @@
                     </td>
                     <td>
                         @if($coupon->type=='fixed')
-                            ${{number_format($coupon->value,2)}}
+                            ₱{{number_format($coupon->value,2)}}
                         @else
                             {{$coupon->value}}%
                         @endif</td>
@@ -69,7 +69,7 @@
                               <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                                 <span aria-hidden="true">&times;</span>
                               </button>
-                            </div><!-- Visit 'codeastro' for more projects -->
+                            </div>
                             <div class="modal-body">
                               <form method="post" action="{{ route('banners.destroy',$user->id) }}">
                                 @csrf 
@@ -86,7 +86,11 @@
         </table>
         <span style="float:right">{{$coupons->links()}}</span>
         @else
-          <h6 class="text-center">No Coupon found!!! Please create coupon</h6>
+          <div class="text-center py-5">
+            <h6 class="font-weight-bold mb-1">No coupons created yet</h6>
+            <p class="text-muted small mb-3">Create fixed Peso (₱) or percentage promo codes for customer checkout.</p>
+            <a href="{{route('coupon.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Coupon</a>
+          </div>
         @endif
       </div>
     </div>
