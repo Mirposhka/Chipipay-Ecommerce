@@ -7,13 +7,17 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Shipping;
 use App\User;
 use PDF;
 use Notification;
 use Illuminate\Support\Str;
 use App\Notifications\StatusNotification;
+use App\Notifications\OrderLifecycleNotification;
+use Illuminate\Support\Facades\Log;
 
 class OrderController extends Controller
 {
@@ -40,19 +44,37 @@ class OrderController extends Controller
             'post_code' => 'nullable|string|max:30',
             'email' => 'required|email|max:150',
             'shipping' => 'nullable|exists:shippings,id',
-            'payment_method' => 'nullable|string',
+            'payment_method' => 'required|in:cod,paypal',
+            'idempotency_key' => 'nullable|string|max:100',
         ]);
 
         $userId = auth()->id();
+        $idempotencyKey = trim((string) ($validated['idempotency_key'] ?? ''));
+
+        // Idempotency guard: if this checkout submission was already processed, return the existing order
+        if ($idempotencyKey !== '') {
+            $existingOrder = Order::where('user_id', $userId)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existingOrder) {
+                session()->forget('checkout_idempotency_key');
+                if ($existingOrder->payment_method === 'paypal' && $existingOrder->payment_status !== 'paid' && $existingOrder->status !== 'cancel') {
+                    return redirect()->route('payment', $existingOrder->id);
+                }
+                return redirect()->route('user.order.show', $existingOrder->id)
+                    ->with('success', 'Order ' . $existingOrder->order_number . ' was already received.');
+            }
+        }
+
         $shipping = $request->filled('shipping')
             ? Shipping::where('status', 'active')->find($request->shipping)
             : null;
-        $shippingPrice = $shipping ? (float) $shipping->price : 0.0;
 
         $errorMsg = null;
         $order = null;
 
-        DB::transaction(function () use ($request, $validated, $userId, $shipping, $shippingPrice, &$errorMsg, &$order) {
+        DB::transaction(function () use ($request, $validated, $userId, $idempotencyKey, $shipping, &$errorMsg, &$order) {
             $cartItems = Cart::where('user_id', $userId)
                 ->whereNull('order_id')
                 ->lockForUpdate()
@@ -68,6 +90,11 @@ class OrderController extends Controller
                 ->get()
                 ->keyBy('id');
 
+            $variantIds = $cartItems->pluck('variant_id')->filter()->unique()->values()->all();
+            $variants = !empty($variantIds)
+                ? ProductVariant::whereIn('id', $variantIds)->lockForUpdate()->get()->keyBy('id')
+                : collect();
+
             $subTotal = 0.0;
             $totalQty = 0;
 
@@ -77,11 +104,20 @@ class OrderController extends Controller
                     $errorMsg = 'One or more products in your cart are no longer available.';
                     return;
                 }
-                if ($product->stock < $item->quantity) {
-                    $errorMsg = 'Insufficient stock for "' . $product->title . '" (' . max(0, $product->stock) . ' available).';
+                $variant = $item->variant_id ? $variants->get($item->variant_id) : null;
+                if ($item->variant_id && (!$variant || $variant->status !== 'active')) {
+                    $errorMsg = 'One or more selected product options are no longer available.';
                     return;
                 }
-                $unitPrice = round((float) $product->price * (1 - ((float) ($product->discount ?? 0)) / 100), 2);
+                $availableStock = $variant ? (int) $variant->stock : (int) $product->stock;
+                if ($availableStock < $item->quantity) {
+                    $label = $product->title . ($variant ? ' (' . $variant->label . ')' : '');
+                    $errorMsg = 'Insufficient stock for "' . $label . '" (' . max(0, $availableStock) . ' available).';
+                    return;
+                }
+                $unitPrice = $variant
+                    ? $variant->effectivePrice($product)
+                    : round((float) $product->price * (1 - ((float) ($product->discount ?? 0)) / 100), 2);
                 $lineAmount = round($unitPrice * $item->quantity, 2);
                 if ((float) $item->price !== $unitPrice || (float) $item->amount !== $lineAmount) {
                     $item->price = $unitPrice;
@@ -102,6 +138,7 @@ class OrderController extends Controller
                 }
             }
 
+            $shippingPrice = \Helper::shippingCost($shipping, $subTotal);
             $totalAmount = max(0, round($subTotal + $shippingPrice - $couponDiscount, 2));
 
             $orderData = [
@@ -123,49 +160,72 @@ class OrderController extends Controller
                 'address2' => $validated['address2'] ?? null,
             ];
 
-            // Payment method handling preserved for dedicated payment deep-dive
-            if ($request->input('payment_method') == 'paypal') {
-                $orderData['payment_method'] = 'paypal';
-                $orderData['payment_status'] = 'paid';
-            } elseif ($request->input('payment_method') == 'cardpay') {
-                $orderData['payment_method'] = 'cardpay';
-                $orderData['payment_status'] = 'paid';
-            } else {
-                $orderData['payment_method'] = 'cod';
-                $orderData['payment_status'] = 'unpaid';
-            }
+            $orderData['payment_method'] = $validated['payment_method'];
+            $orderData['payment_status'] = 'unpaid';
+            $orderData['idempotency_key'] = $idempotencyKey !== '' ? $idempotencyKey : null;
 
             $order = Order::create($orderData);
+            $order->recordStatus(null, 'new', $userId, 'Order placed via ' . strtoupper($order->payment_method) . '.');
 
             foreach ($cartItems as $item) {
-                $products->get($item->product_id)->decrement('stock', $item->quantity);
+                $product = $products->get($item->product_id);
+                $variant = $item->variant_id ? $variants->get($item->variant_id) : null;
+
+                // Immutable order line-item snapshot (survives product edits/deletions)
+                OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $product->id,
+                    'variant_id' => $variant ? $variant->id : null,
+                    'sku' => $variant ? $variant->sku : ('PRD-' . $product->id),
+                    'product_title' => $product->title,
+                    'variant_label' => $variant ? $variant->label : null,
+                    'unit_price' => $item->price,
+                    'quantity' => $item->quantity,
+                    'line_total' => $item->amount,
+                ]);
+
+                if ($variant) {
+                    $variant->decrement('stock', $item->quantity);
+                }
+                $product->decrement('stock', $item->quantity);
             }
 
-            if ($request->input('payment_method') !== 'paypal') {
-                Cart::whereIn('id', $cartItems->pluck('id'))->update(['order_id' => $order->id]);
-            }
+            Cart::whereIn('id', $cartItems->pluck('id'))->update(['order_id' => $order->id]);
         });
 
         if ($errorMsg || !$order) {
             return back()->withInput()->with('error', $errorMsg ?: 'Unable to place order. Please try again.');
         }
 
+        session()->forget('cart');
+        session()->forget('coupon');
+        session()->forget('checkout_idempotency_key');
+
         $admins = User::where('role', 'admin')->get();
         if ($admins->isNotEmpty()) {
             $details = [
-                'title' => 'New Order Received',
+                'title' => 'New Order Received (' . $order->order_number . ')',
                 'actionURL' => route('order.show', $order->id),
                 'fas' => 'fa-file-alt',
             ];
             Notification::send($admins, new StatusNotification($details));
         }
 
-        if ($request->input('payment_method') == 'paypal') {
-            return redirect()->route('payment')->with(['id' => $order->id]);
+        try {
+            Notification::route('mail', $order->email)->notify(
+                new OrderLifecycleNotification(
+                    $order,
+                    'Order Received',
+                    'We have received your order and reserved your items in stock.'
+                )
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Order confirmation mail failed', ['order_id' => $order->id, 'error' => $e->getMessage()]);
         }
 
-        session()->forget('cart');
-        session()->forget('coupon');
+        if ($order->payment_method === 'paypal') {
+            return redirect()->route('payment', $order->id);
+        }
 
         return redirect()->route('user.order.show', $order->id)
             ->with('success', 'Order ' . $order->order_number . ' placed successfully.');
@@ -173,7 +233,7 @@ class OrderController extends Controller
 
     public function show($id)
     {
-        $order = Order::with(['shipping', 'cart_info.product'])->findOrFail($id);
+        $order = Order::with(['shipping', 'cart_info.product', 'items.product', 'statusHistories.actor'])->findOrFail($id);
         return view('backend.order.show')->with('order', $order);
     }
 
@@ -187,25 +247,68 @@ class OrderController extends Controller
     {
         $validated = $request->validate([
             'status' => 'required|in:new,process,delivered,cancel',
+            'payment_status' => 'sometimes|in:paid,unpaid',
+            'note' => 'nullable|string|max:255',
         ]);
 
-        $status = DB::transaction(function () use ($id, $validated) {
-            $order = Order::with('cart.product')->lockForUpdate()->findOrFail($id);
+        $updatedOrder = null;
+        $statusChanged = false;
+        $transitionError = null;
+
+        $status = DB::transaction(function () use ($id, $validated, &$updatedOrder, &$statusChanged, &$transitionError) {
+            $order = Order::with(['cart.product', 'cart.variant'])->lockForUpdate()->findOrFail($id);
             $previousStatus = $order->status;
+            $previousPayment = $order->payment_status;
             $nextStatus = $validated['status'];
+
+            if ($previousStatus === 'cancel' && $nextStatus !== 'cancel') {
+                $transitionError = 'Cancelled orders cannot be reopened because reserved stock was already released.';
+                return false;
+            }
 
             // Stock is deducted atomically at checkout; restore once if cancelling
             if ($nextStatus === 'cancel' && $previousStatus !== 'cancel') {
-                foreach ($order->cart as $cartItem) {
-                    if ($cartItem->product) {
-                        $cartItem->product->increment('stock', $cartItem->quantity);
-                    }
-                }
+                $order->restoreReservedStock();
             }
 
             $order->status = $nextStatus;
-            return $order->save();
+            if (isset($validated['payment_status'])) {
+                $order->payment_status = $validated['payment_status'];
+            }
+            $saved = $order->save();
+
+            if ($saved && ($previousStatus !== $nextStatus || $previousPayment !== $order->payment_status)) {
+                $statusChanged = ($previousStatus !== $nextStatus);
+                $note = trim((string) ($validated['note'] ?? ''));
+                if ($note === '') {
+                    $note = $previousPayment !== $order->payment_status
+                        ? 'Payment marked ' . $order->payment_status . '.'
+                        : 'Status updated by administrator.';
+                }
+                $order->recordStatus($previousStatus, $nextStatus, auth()->id(), $note);
+            }
+
+            $updatedOrder = $order;
+            return $saved;
         });
+
+        if ($status && $statusChanged && $updatedOrder) {
+            try {
+                Notification::route('mail', $updatedOrder->email)->notify(
+                    new OrderLifecycleNotification(
+                        $updatedOrder,
+                        'Order Status Updated',
+                        'Your order status has been updated to ' . ucfirst($updatedOrder->status) . '.'
+                    )
+                );
+            } catch (\Throwable $e) {
+                Log::warning('Order status update mail failed', ['order_id' => $updatedOrder->id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        if ($transitionError) {
+            return redirect()->back()->with('error', $transitionError);
+        }
 
         request()->session()->flash(
             $status ? 'success' : 'error',
@@ -217,18 +320,14 @@ class OrderController extends Controller
 
     public function destroy($id)
     {
-        $order = Order::with('cart.product')->find($id);
+        $order = Order::with(['cart.product', 'cart.variant'])->find($id);
         if (!$order) {
             return redirect()->back()->with('error', 'Order not found.');
         }
 
         $status = DB::transaction(function () use ($order) {
             if (!in_array($order->status, ['delivered', 'cancel'], true)) {
-                foreach ($order->cart as $cartItem) {
-                    if ($cartItem->product) {
-                        $cartItem->product->increment('stock', $cartItem->quantity);
-                    }
-                }
+                $order->restoreReservedStock();
             }
             // Delete order's cart rows so ON DELETE SET NULL never resurrects them into active cart
             $order->cart()->delete();
@@ -254,7 +353,7 @@ class OrderController extends Controller
             'order_number' => 'required|string|max:50',
         ]);
 
-        $query = Order::with(['shipping', 'cart_info.product'])
+        $query = Order::with(['shipping', 'cart_info.product', 'items.product', 'statusHistories.actor'])
             ->where('order_number', trim($request->order_number));
 
         if (auth()->check() && auth()->user()->role !== 'admin') {
@@ -277,7 +376,7 @@ class OrderController extends Controller
 
     public function pdf(Request $request)
     {
-        $order = Order::with(['shipping', 'cart_info.product'])->findOrFail($request->id);
+        $order = Order::with(['shipping', 'cart_info.product', 'items'])->findOrFail($request->id);
 
         if (auth()->user()->role !== 'admin' && (int) $order->user_id !== (int) auth()->id()) {
             abort(403, 'Unauthorized access to invoice.');

@@ -2,41 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Post;
-use Notification;
-use App\User;
-use App\Notifications\StatusNotification;
 use App\Models\PostComment;
+use App\Notifications\StatusNotification;
+use App\User;
+use Illuminate\Http\Request;
+use Notification;
+
 class PostCommentController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
-        $comments=PostComment::getAllComments();
-        return view('backend.comment.index')->with('comments',$comments);
+        $comments = PostComment::getAllComments();
+        return view('backend.comment.index')->with('comments', $comments);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -47,11 +27,16 @@ class PostCommentController extends Controller
         $post_info = Post::getPostBySlug($request->slug);
         abort_if(!$post_info, 404);
 
+        $parentId = $validated['parent_id'] ?? null;
+        if ($parentId && !PostComment::where('id', $parentId)->where('post_id', $post_info->id)->exists()) {
+            return redirect()->back()->with('error', 'Invalid parent comment selected.');
+        }
+
         $status = PostComment::create([
             'user_id' => $request->user()->id,
             'post_id' => $post_info->id,
             'comment' => $validated['comment'],
-            'parent_id' => $validated['parent_id'] ?? null,
+            'parent_id' => $parentId,
             'status' => 'active',
         ]);
 
@@ -71,86 +56,42 @@ class PostCommentController extends Controller
         );
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function edit($id)
     {
-        $comments=PostComment::find($id);
-        if($comments){
-            return view('backend.comment.edit')->with('comment',$comments);
-        }
-        else{
-            request()->session()->flash('error','Comment not found');
-            return redirect()->back();
-        }
+        $comment = PostComment::with(['user_info', 'post'])->findOrFail($id);
+        return view('backend.comment.edit')->with('comment', $comment);
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, $id)
     {
-        $comment=PostComment::find($id);
-        if($comment){
-            $data=$request->all();
-            // return $data;
-            $status=$comment->fill($data)->update();
-            if($status){
-                request()->session()->flash('success','Comment updated');
-            }
-            else{
-                request()->session()->flash('error','Something went wrong! Please try again!!');
-            }
-            return redirect()->route('comment.index');
-        }
-        else{
-            request()->session()->flash('error','Comment not found');
-            return redirect()->back();
-        }
+        $comment = PostComment::findOrFail($id);
+        $validated = $request->validate([
+            'comment' => 'required|string|min:2|max:1000',
+            'status' => 'required|in:active,inactive',
+        ]);
 
+        $status = $comment->fill($validated)->save();
+        request()->session()->flash(
+            $status ? 'success' : 'error',
+            $status ? 'Comment updated.' : 'Unable to update comment. Please try again.'
+        );
+
+        return redirect()->route('comment.index');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function destroy($id)
     {
-        $comment=PostComment::find($id);
-        if($comment){
-            $status=$comment->delete();
-            if($status){
-                request()->session()->flash('success','Post Comment deleted');
-            }
-            else{
-                request()->session()->flash('error','Error occurred please try again');
-            }
-            return back();
+        $comment = PostComment::find($id);
+        if (!$comment) {
+            return redirect()->back()->with('error', 'Post comment not found.');
         }
-        else{
-            request()->session()->flash('error','Post Comment not found');
-            return redirect()->back();
-        }
+
+        $status = $comment->delete();
+        request()->session()->flash(
+            $status ? 'success' : 'error',
+            $status ? 'Post comment deleted.' : 'Error occurred, please try again.'
+        );
+
+        return back();
     }
 }

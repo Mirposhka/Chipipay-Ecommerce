@@ -3,35 +3,38 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Notification;
+
 class NotificationController extends Controller
 {
-    public function index(){
+    public function index()
+    {
         return view('backend.notification.index');
     }
-    public function show(Request $request){
-        $notification=Auth()->user()->notifications()->where('id',$request->id)->first();
-        if($notification){
+
+    public function show(Request $request)
+    {
+        $notification = auth()->user()->notifications()->where('id', $request->id)->first();
+        if ($notification) {
             $notification->markAsRead();
-            return redirect($notification->data['actionURL']);
+            return redirect($notification->data['actionURL'] ?? route('admin'));
         }
+
+        return redirect()->route('all.notification')->with('error', 'Notification not found.');
     }
-    public function delete($id){
-        $notification=Notification::find($id);
-        if($notification){
-            $status=$notification->delete();
-            if($status){
-                request()->session()->flash('success','Notification deleted successfully');
-                return back();
-            }
-            else{
-                request()->session()->flash('error','Error please try again');
-                return back();
-            }
+
+    public function delete($id)
+    {
+        $notification = auth()->user()->notifications()->where('id', $id)->first();
+        if (!$notification) {
+            return back()->with('error', 'Notification not found.');
         }
-        else{
-            request()->session()->flash('error','Notification not found');
-            return back();
-        }
+
+        $status = $notification->delete();
+        request()->session()->flash(
+            $status ? 'success' : 'error',
+            $status ? 'Notification deleted successfully.' : 'Error deleting notification. Please try again.'
+        );
+
+        return back();
     }
 }
