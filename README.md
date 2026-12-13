@@ -309,6 +309,7 @@ Typography: **DM Serif Display** for editorial display text and **Plus Jakarta S
 | Document | Contents |
 | --- | --- |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | ERD, transactional checkout and PayPal sequence, order state machine, guest cart merge, RBAC matrix |
+| [docs/NEXT-CHANGES.md](docs/NEXT-CHANGES.md) | Proposed post-v1 backlog: order confirmation page and Buy Now, saved addresses, cancellation workflow, verified reviews, coupon rules, local payments |
 | [.env.example](.env.example) | Local defaults and the commented MySQL block |
 | [tests/Feature/ExampleTest.php](tests/Feature/ExampleTest.php) | Storefront/admin rendering, cart/coupon/order lifecycle, PayPal idempotency and webhook, variants, portal redirects |
 | [database/seeds](database/seeds) | Demo accounts, catalog, orders, banners, comments, messages, and notifications |
