@@ -35,10 +35,6 @@ class WishlistController extends Controller
             return back()->with('error', 'This product is already in your wishlist.');
         }
 
-        if ($product->stock <= 0) {
-            return back()->with('error', 'This product is currently out of stock.');
-        }
-
         $unitPrice = round((float) $product->price * (1 - ((float) ($product->discount ?? 0)) / 100), 2);
 
         $wishlist = new Wishlist();

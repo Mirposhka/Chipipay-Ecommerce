@@ -2,42 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Product;
-use Notification;
+use App\Models\ProductReview;
 use App\Notifications\StatusNotification;
 use App\User;
-use App\Models\ProductReview;
+use Illuminate\Http\Request;
+use Notification;
+
 class ProductReviewController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
-        $reviews=ProductReview::getAllReview();
-        
-        return view('backend.review.index')->with('reviews',$reviews);
+        $reviews = ProductReview::getAllReview();
+        return view('backend.review.index')->with('reviews', $reviews);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -48,13 +27,17 @@ class ProductReviewController extends Controller
         $product_info = Product::getProductBySlug($request->slug);
         abort_if(!$product_info, 404);
 
-        $status = ProductReview::create([
-            'product_id' => $product_info->id,
-            'user_id' => $request->user()->id,
-            'rate' => $validated['rate'],
-            'review' => $validated['review'] ?? null,
-            'status' => 'active',
-        ]);
+        $status = ProductReview::updateOrCreate(
+            [
+                'product_id' => $product_info->id,
+                'user_id' => $request->user()->id,
+            ],
+            [
+                'rate' => $validated['rate'],
+                'review' => $validated['review'] ?? null,
+                'status' => 'active',
+            ]
+        );
 
         $admins = User::where('role', 'admin')->get();
         if ($admins->isNotEmpty()) {
@@ -72,75 +55,30 @@ class ProductReviewController extends Controller
         );
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function edit($id)
     {
-        $review=ProductReview::find($id);
-        // return $review;
-        return view('backend.review.edit')->with('review',$review);
+        $review = ProductReview::with(['user_info', 'product'])->findOrFail($id);
+        return view('backend.review.edit')->with('review', $review);
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, $id)
     {
-        $review=ProductReview::find($id);
-        if($review){
-            // $product_info=Product::getProductBySlug($request->slug);
-            //  return $product_info;
-            // return $request->all();
-            $data=$request->all();
-            $status=$review->fill($data)->update();
+        $review = ProductReview::findOrFail($id);
+        $validated = $request->validate([
+            'review' => 'nullable|string|max:1000',
+            'rate' => 'sometimes|integer|min:1|max:5',
+            'status' => 'required|in:active,inactive',
+        ]);
 
-            // $user=User::where('role','admin')->get();
-            // return $user;
-            // $details=[
-            //     'title'=>'Update Product Rating!',
-            //     'actionURL'=>route('product-detail',$product_info->id),
-            //     'fas'=>'fa-star'
-            // ];
-            // Notification::send($user,new StatusNotification($details));
-            if($status){
-                request()->session()->flash('success','Review updated');
-            }
-            else{
-                request()->session()->flash('error','Something went wrong! Please try again!!');
-            }
-        }
-        else{
-            request()->session()->flash('error','Review not found!!');
-        }
+        $status = $review->fill($validated)->save();
+        request()->session()->flash(
+            $status ? 'success' : 'error',
+            $status ? 'Review updated.' : 'Unable to update review. Please try again.'
+        );
 
         return redirect()->route('review.index');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function destroy($id)
     {
         $review = ProductReview::find($id);
