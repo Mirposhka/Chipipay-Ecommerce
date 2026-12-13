@@ -1,44 +1,30 @@
 @extends('user.layouts.master')
+@section('title', config('app.name') . ' | Edit Comment')
 
-@section('title','Comment Edit')
-
-@section('main-content')
-<div class="card">
-  <h5 class="card-header">Comment Edit</h5>
-  <div class="card-body">
-    <form action="{{route('user.post-comment.update',$comment->id)}}" method="POST">
-      @csrf
-      @method('PATCH')
-      <div class="form-group">
-        <label for="name">By:</label>
-        <input type="text" disabled class="form-control" value="{{$comment->user_info->name}}">
-      </div>
-      <div class="form-group">
-        <label for="comment">comment</label>
-      <textarea name="comment" id="" cols="20" rows="10" class="form-control">{{$comment->comment}}</textarea>
-      </div>
-      <div class="form-group">
-        <label for="status">Status :</label>
-        <select name="status" id="" class="form-control">
-          <option value="">--Select Status--</option>
-          <option value="active" {{(($comment->status=='active')? 'selected' : '')}}>Active</option>
-          <option value="inactive" {{(($comment->status=='inactive')? 'selected' : '')}}>Inactive</option>
-        </select>
-      </div>
-      <button type="submit" class="btn btn-primary">Update</button>
-    </form>
-  </div>
-</div>
+@section('account-content')
+    <div class="account-card">
+        <div class="account-card-header">
+            <h5>Edit Comment</h5>
+            <a href="{{ route('user.post-comment.index') }}" class="btn btn-outline-neutral btn-sm">&larr; My Comments</a>
+        </div>
+        <div class="account-card-body">
+            <form action="{{ route('user.post-comment.update', $comment->id) }}" method="POST">
+                @csrf
+                @method('PATCH')
+                <div class="form-group">
+                    <label class="font-weight-bold small">Article</label>
+                    <input type="text" disabled class="form-control" value="{{ optional($comment->post)->title ?? 'Article' }}">
+                </div>
+                <div class="form-group">
+                    <label for="comment" class="font-weight-bold small">Your Comment</label>
+                    <textarea name="comment" id="comment" rows="5" class="form-control" required>{{ old('comment', $comment->comment) }}</textarea>
+                    @error('comment')<span class="text-danger small">{{ $message }}</span>@enderror
+                </div>
+                <div class="d-flex justify-content-end" style="gap: 8px;">
+                    <a href="{{ route('user.post-comment.index') }}" class="btn btn-outline-neutral">Cancel</a>
+                    <button type="submit" class="btn btn-brand">Save Comment</button>
+                </div>
+            </form>
+        </div>
+    </div>
 @endsection
-
-@push('styles')
-<style>
-    .order-info,.shipping-info{
-        background:#ECECEC;
-        padding:20px;
-    }
-    .order-info h4,.shipping-info h4{
-        text-decoration: underline;
-    }
-</style>
-@endpush

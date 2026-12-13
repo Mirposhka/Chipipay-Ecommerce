@@ -1,405 +1,304 @@
 @extends('frontend.layouts.master')
 
 @section('meta')
-	<meta name="description" content="{{ strip_tags($product_detail->summary) }}">
-	<meta property="og:url" content="{{route('product-detail',$product_detail->slug)}}">
-	<meta property="og:type" content="product">
-	<meta property="og:title" content="{{$product_detail->title}}">
-	<meta property="og:image" content="{{explode(',', $product_detail->photo)[0]}}">
-	<meta property="og:description" content="{{ strip_tags($product_detail->summary) }}">
+    <meta name="description" content="{{ strip_tags($product_detail->summary) }}">
+    <meta property="og:url" content="{{ route('product-detail', $product_detail->slug) }}">
+    <meta property="og:type" content="product">
+    <meta property="og:title" content="{{ $product_detail->title }}">
+    <meta property="og:image" content="{{ explode(',', $product_detail->photo)[0] }}">
+    <meta property="og:description" content="{{ strip_tags($product_detail->summary) }}">
 @endsection
 @section('title', $product_detail->title . ' | ' . config('app.name'))
+
 @section('main-content')
+    <div class="breadcrumbs">
+        <div class="container">
+            <div class="bread-inner">
+                <ul class="bread-list">
+                    <li><a href="{{ route('home') }}">Home<i class="ti-arrow-right"></i></a></li>
+                    <li><a href="{{ route('product-grids') }}">Shop<i class="ti-arrow-right"></i></a></li>
+                    @if($product_detail->cat_info)
+                        <li><a href="{{ route('product-cat', $product_detail->cat_info->slug) }}">{{ $product_detail->cat_info->title }}<i class="ti-arrow-right"></i></a></li>
+                    @endif
+                    <li class="active">{{ $product_detail->title }}</li>
+                </ul>
+            </div>
+        </div>
+    </div>
 
-		<!-- Breadcrumbs -->
-		<div class="breadcrumbs">
-			<div class="container">
-				<div class="row">
-					<div class="col-12">
-						<div class="bread-inner">
-							<ul class="bread-list">
-								<li><a href="{{route('home')}}">Home<i class="ti-arrow-right"></i></a></li>
-								<li class="active"><a href="">Shop Details</a></li>
-							</ul>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-		<!-- End Breadcrumbs -->
-				
-		<!-- Shop Single -->
-		<section class="shop single section">
-					<div class="container">
-						<div class="row"> 
-							<div class="col-12">
-								<div class="row">
-									<div class="col-lg-6 col-12">
-										<!-- Product Slider -->
-										<div class="product-gallery">
-											<!-- Images slider -->
-											<div class="flexslider-thumbnails">
-												<ul class="slides">
-													@php 
-														$photo=explode(',',$product_detail->photo);
-													// dd($photo);
-													@endphp
-													@foreach($photo as $data)
-														<li data-thumb="{{$data}}">
-															<img src="{{$data}}" alt="{{$product_detail->title}}">
-														</li>
-													@endforeach
-												</ul>
-											</div>
-											<!-- End Images slider -->
-										</div>
-										<!-- End Product slider -->
-									</div>
-									<div class="col-lg-6 col-12">
-										<div class="product-des">
-											<!-- Description -->
-											<div class="short">
-												<h4>{{$product_detail->title}}</h4>
-												<div class="rating-main">
-													<ul class="rating">
-														@php
-															$rate=ceil($product_detail->getReview->avg('rate'))
-														@endphp
-															@for($i=1; $i<=5; $i++)
-																@if($rate>=$i)
-																	<li><i class="fa fa-star"></i></li>
-																@else 
-																	<li><i class="fa fa-star-o"></i></li>
-																@endif
-															@endfor
-													</ul>
-													<a href="#" class="total-review">({{$product_detail['getReview']->count()}}) Review</a>
-                                                </div>
-                                                @php 
-                                                    $after_discount=($product_detail->price-(($product_detail->price*$product_detail->discount)/100));
-                                                @endphp
-												<p class="price"><span class="discount">${{number_format($after_discount,2)}}</span><s>${{number_format($product_detail->price,2)}}</s> </p>
-												<p class="description">{!!($product_detail->summary)!!}</p>
-											</div>
-											<!--/ End Description -->
-											<!-- Color -->
-											{{-- <div class="color">
-												<h4>Available Options <span>Color</span></h4>
-												<ul>
-													<li><a href="#" class="one"><i class="ti-check"></i></a></li>
-													<li><a href="#" class="two"><i class="ti-check"></i></a></li>
-													<li><a href="#" class="three"><i class="ti-check"></i></a></li>
-													<li><a href="#" class="four"><i class="ti-check"></i></a></li>
-												</ul>
-											</div> --}}
-											<!--/ End Color -->
-											<!-- Size -->
-											@if($product_detail->size)
-												<div class="size mt-4">
-													<h4>Available Sizes</h4>
-													<ul>
-														@foreach(explode(',', $product_detail->size) as $size)
-															<li><span class="badge badge-light border px-2 py-1">{{trim($size)}}</span></li>
-														@endforeach
-													</ul>
-												</div>
-											@endif
-											<!--/ End Size -->
-											<!-- Product Buy -->
-											<div class="product-buy">
-												<form action="{{route('single-add-to-cart')}}" method="POST">
-													@csrf 
-													<div class="quantity">
-														<h6>Quantity :</h6>
-														<!-- Input Order -->
-														<div class="input-group">
-															<div class="button minus">
-																<button type="button" class="btn btn-primary btn-number" disabled="disabled" data-type="minus" data-field="quant[1]">
-																	<i class="ti-minus"></i>
-																</button>
-															</div>
-															<input type="hidden" name="slug" value="{{$product_detail->slug}}">
-															<input type="text" name="quant[1]" class="input-number"  data-min="1" data-max="1000" value="1" id="quantity">
-															<div class="button plus">
-																<button type="button" class="btn btn-primary btn-number" data-type="plus" data-field="quant[1]">
-																	<i class="ti-plus"></i>
-																</button>
-															</div>
-														</div>
-													<!--/ End Input Order -->
-													</div>
-													<div class="add-to-cart mt-4">
-														<button type="submit" class="btn" @if($product_detail->stock <= 0) disabled @endif>{{ $product_detail->stock > 0 ? 'Add to Cart' : 'Out of Stock' }}</button>
-														<a href="{{route('add-to-wishlist',$product_detail->slug)}}" class="btn min" aria-label="Add to wishlist"><i class="ti-heart"></i></a>
-													</div>
-												</form>
+    @php
+        $photos = explode(',', (string) $product_detail->photo);
+        $revCount = $product_detail->getReview->count();
+        $avgRate = $revCount > 0 ? round((float) $product_detail->getReview->avg('rate'), 1) : 0;
+        $roundedStars = (int) round($avgRate);
+        $afterDiscount = (float) $product_detail->price * (1 - ((float) ($product_detail->discount ?? 0)) / 100);
+        $activeVariants = $product_detail->activeVariants ?? collect();
+        $relatedProducts = ($product_detail->rel_prods ?? collect())->where('id', '!==', $product_detail->id);
+    @endphp
 
-												@if($product_detail->cat_info)
-												<p class="cat">Category: <a href="{{route('product-cat',$product_detail->cat_info->slug)}}">{{$product_detail->cat_info->title}}</a></p>
-												@endif
-												@if($product_detail->cat_info && $product_detail->sub_cat_info)
-												<p class="cat mt-1">Sub Category: <a href="{{route('product-sub-cat',[$product_detail->cat_info->slug,$product_detail->sub_cat_info->slug])}}">{{$product_detail->sub_cat_info->title}}</a></p>
-												@endif
-												<!-- <p class="availability">Stock : @if($product_detail->stock>0)<span class="badge badge-success">{{$product_detail->stock}}</span>@else <span class="badge badge-danger">{{$product_detail->stock}}</span>  @endif</p> -->
-												<p class="availability"> Stock: 
-    @if($product_detail->stock > 0)
-        @if($product_detail->stock < 5)
-            <span class="badge badge-warning">Low in stock</span>
-        @else
-            <span class="badge badge-success">Available</span>
-        @endif
-    @else
-        <span class="badge badge-danger">Out of stock</span>
-    @endif
-</p>
-
-											</div>
-											<!--/ End Product Buy -->
-											<!-- Visit 'codeastro' for more projects -->
-										</div>
-									</div>
-								</div>
-								<div class="row">
-									<div class="col-12">
-										<div class="product-info">
-											<div class="nav-main">
-												<!-- Tab Nav -->
-												<ul class="nav nav-tabs" id="myTab" role="tablist">
-													<li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#description" role="tab">Description</a></li>
-													<li class="nav-item"><a class="nav-link" data-toggle="tab" href="#reviews" role="tab">Reviews</a></li>
-												</ul>
-												<!--/ End Tab Nav -->
-											</div>
-											<div class="tab-content" id="myTabContent">
-												<!-- Description Tab -->
-												<div class="tab-pane fade show active" id="description" role="tabpanel">
-													<div class="tab-single">
-														<div class="row">
-															<div class="col-12">
-																<div class="single-des">
-																	<p>{!! ($product_detail->description) !!}</p>
-																</div>
-															</div>
-														</div>
-													</div>
-												</div>
-												<!--/ End Description Tab -->
-												<!-- Reviews Tab -->
-												<div class="tab-pane fade" id="reviews" role="tabpanel">
-													<div class="tab-single review-panel">
-														<div class="row">
-															<div class="col-12">
-																
-																<!-- Review -->
-																<div class="comment-review">
-																	<div class="add-review">
-																		<h5>Add A Review</h5>
-																		<p>Your email address will not be published. Required fields are marked</p>
-																	</div>
-																	<h4>Your Rating <span class="text-danger">*</span></h4>
-																	<div class="review-inner">
-																			<!-- Form -->
-																@auth
-																<form class="form" method="post" action="{{route('review.store',$product_detail->slug)}}">
-                                                                    @csrf
-                                                                    <div class="row">
-                                                                        <div class="col-lg-12 col-12">
-                                                                            <div class="rating_box">
-                                                                                  <div class="star-rating">
-                                                                                    <div class="star-rating__wrap">
-                                                                                      <input class="star-rating__input" id="star-rating-5" type="radio" name="rate" value="5">
-                                                                                      <label class="star-rating__ico fa fa-star-o" for="star-rating-5" title="5 out of 5 stars"></label>
-                                                                                      <input class="star-rating__input" id="star-rating-4" type="radio" name="rate" value="4">
-                                                                                      <label class="star-rating__ico fa fa-star-o" for="star-rating-4" title="4 out of 5 stars"></label>
-                                                                                      <input class="star-rating__input" id="star-rating-3" type="radio" name="rate" value="3">
-                                                                                      <label class="star-rating__ico fa fa-star-o" for="star-rating-3" title="3 out of 5 stars"></label>
-                                                                                      <input class="star-rating__input" id="star-rating-2" type="radio" name="rate" value="2">
-                                                                                      <label class="star-rating__ico fa fa-star-o" for="star-rating-2" title="2 out of 5 stars"></label>
-                                                                                      <input class="star-rating__input" id="star-rating-1" type="radio" name="rate" value="1">
-																					  <label class="star-rating__ico fa fa-star-o" for="star-rating-1" title="1 out of 5 stars"></label>
-																					  @error('rate')
-																						<span class="text-danger">{{$message}}</span>
-																					  @enderror
-                                                                                    </div>
-                                                                                  </div>
-                                                                            </div>
-                                                                        </div>
-																		<div class="col-lg-12 col-12">
-																			<div class="form-group">
-																				<label>Write a review</label>
-																				<textarea name="review" rows="6" placeholder="" ></textarea>
-																			</div>
-																		</div>
-																		<div class="col-lg-12 col-12">
-																			<div class="form-group button5">	
-																				<button type="submit" class="btn">Submit</button>
-																			</div>
-																		</div>
-																	</div>
-																</form>
-																@else 
-																<p class="text-center p-5">
-																	You need to <a href="{{route('login.form')}}" style="color:rgb(54, 54, 204)">Login</a> OR <a style="color:blue" href="{{route('register.form')}}">Register</a>
-
-																</p>
-																<!--/ End Form -->
-																@endauth
-																	</div>
-																</div>
-															
-																<div class="ratting-main">
-																	<div class="avg-ratting">
-																		{{-- @php 
-																			$rate=0;
-																			foreach($product_detail->rate as $key=>$rate){
-																				$rate +=$rate
-																			
-																		@endphp --}}
-																		<h4>{{ceil($product_detail->getReview->avg('rate'))}} <span>(Overall)</span></h4>
-																		<span>Based on {{$product_detail->getReview->count()}} Comments</span>
-																	</div>
-																	@foreach($product_detail['getReview'] as $data)
-																	@php
-																		$reviewerName = optional($data->user_info)->name ?? 'Customer';
-																		$reviewerPhoto = optional($data->user_info)->photo ?: asset('backend/img/avatar.png');
-																	@endphp
-																	<!-- Single Rating -->
-																	<div class="single-rating">
-																		<div class="rating-author">
-																			<img src="{{$reviewerPhoto}}" alt="{{$reviewerName}}">
-																		</div>
-																		<div class="rating-des">
-																			<h6>{{$reviewerName}}</h6>
-																			<div class="ratings">
-
-																				<ul class="rating">
-																					@for($i=1; $i<=5; $i++)
-																						@if($data->rate>=$i)
-																							<li><i class="fa fa-star"></i></li>
-																						@else 
-																							<li><i class="fa fa-star-o"></i></li>
-																						@endif
-																					@endfor
-																				</ul>
-																				<div class="rate-count">(<span>{{$data->rate}}</span>)</div>
-																			</div>
-																			<p>{{$data->review}}</p>
-																		</div>
-																	</div>
-																	<!--/ End Single Rating -->
-																	@endforeach
-																</div>
-																
-																<!--/ End Review -->
-																
-															</div>
-														</div>
-													</div>
-												</div>
-												<!--/ End Reviews Tab -->
-											</div>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-		</section>
-		<!--/ End Shop Single -->
-		<!-- Visit 'codeastro' for more projects -->
-		<!-- Start Most Popular -->
-	<div class="product-area most-popular related-product section">
+    <section class="shop single section">
         <div class="container">
             <div class="row">
-				<div class="col-12">
-					<div class="section-title">
-						<h2>Related Products</h2>
-					</div>
-				</div>
-            </div>
-            <div class="row">
-                {{-- {{$product_detail->rel_prods}} --}}
-                <div class="col-12">
-                    <div class="owl-carousel popular-slider">
-                        @foreach($product_detail->rel_prods as $data)
-                            @if($data->id !==$product_detail->id)
-                                <!-- Start Single Product -->
-                                <div class="single-product">
-                                    <div class="product-img">
-										<a href="{{route('product-detail',$data->slug)}}">
-											@php 
-												$photo=explode(',',$data->photo);
-											@endphp
-                                            <img class="default-img" src="{{$photo[0]}}" alt="{{$data->title}}">
-                                            <img class="hover-img" src="{{$photo[0]}}" alt="{{$data->title}}">
-                                            @if($data->discount > 0)
-                                                <span class="price-dec">{{$data->discount}}% Off</span>
-                                            @endif
-                                        </a>
-                                        <div class="button-head">
-                                            <div class="product-action">
-                                                <a title="View Product" href="{{route('product-detail',$data->slug)}}"><i class="ti-eye"></i><span>View Details</span></a>
-                                                <a title="Add to Wishlist" href="{{route('add-to-wishlist',$data->slug)}}"><i class="ti-heart"></i><span>Wishlist</span></a>
+                <div class="col-lg-6 col-12 mb-4 mb-lg-0">
+                    <div class="product-gallery">
+                        <div class="flexslider-thumbnails">
+                            <ul class="slides">
+                                @foreach($photos as $img)
+                                    <li data-thumb="{{ $img }}">
+                                        <img src="{{ $img }}" alt="{{ $product_detail->title }}">
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6 col-12">
+                    <div class="product-des pdp-buybox">
+                        <div class="short">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between mb-2" style="gap: 8px;">
+                                @if($product_detail->cat_info)
+                                    <a href="{{ route('product-cat', $product_detail->cat_info->slug) }}" class="pdp-eyebrow">{{ $product_detail->cat_info->title }}</a>
+                                @else
+                                    <span class="pdp-eyebrow">Catalog</span>
+                                @endif
+
+                                @if($product_detail->stock > 0)
+                                    @if($product_detail->stock < 5)
+                                        <span class="pdp-stock-pill is-low">Low Stock &middot; {{ $product_detail->stock }} left</span>
+                                    @else
+                                        <span class="pdp-stock-pill is-in">In Stock</span>
+                                    @endif
+                                @else
+                                    <span class="pdp-stock-pill is-out">Sold Out</span>
+                                @endif
+                            </div>
+
+                            <h4>{{ $product_detail->title }}</h4>
+
+                            <div class="rating-main">
+                                <ul class="rating">
+                                    @for($i = 1; $i <= 5; $i++)
+                                        <li><i class="fa {{ $roundedStars >= $i ? 'fa-star' : 'fa-star-o' }}"></i></li>
+                                    @endfor
+                                </ul>
+                                <a href="#reviews" class="total-review">
+                                    {{ $revCount > 0 ? number_format($avgRate, 1) . ' · ' . $revCount . ' ' . \Illuminate\Support\Str::plural('Review', $revCount) : 'No reviews yet' }}
+                                </a>
+                            </div>
+
+                            <div class="pdp-price-row">
+                                <span class="pdp-price-current">₱{{ number_format($afterDiscount, 2) }}</span>
+                                @if($product_detail->discount > 0)
+                                    <s class="pdp-price-old">₱{{ number_format($product_detail->price, 2) }}</s>
+                                    <span class="pdp-save-pill">Save {{ $product_detail->discount }}%</span>
+                                @endif
+                            </div>
+
+                            <div class="description">{!! $product_detail->summary !!}</div>
+                        </div>
+
+                        <div class="product-buy mt-4">
+                            <form action="{{ route('single-add-to-cart') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="slug" value="{{ $product_detail->slug }}">
+
+                                @if($activeVariants->isNotEmpty())
+                                    <div class="size mb-4">
+                                        <h4 class="pdp-field-label mb-2">Select Option</h4>
+                                        <div class="d-flex flex-wrap" style="gap: 8px;">
+                                            @foreach($activeVariants as $vIdx => $variant)
+                                                @php $vPrice = $variant->effectivePrice($product_detail); @endphp
+                                                <label class="pdp-variant-option {{ $variant->stock <= 0 ? 'is-disabled' : '' }}">
+                                                    <input type="radio" name="variant_id" value="{{ $variant->id }}"
+                                                        data-price="{{ number_format($vPrice, 2) }}"
+                                                        data-stock="{{ $variant->stock }}"
+                                                        {{ $variant->stock <= 0 ? 'disabled' : ($vIdx === 0 ? 'checked' : '') }}>
+                                                    <span>{{ $variant->label }} <small class="text-muted">({{ $variant->stock > 0 ? $variant->stock . ' left' : 'Sold out' }})</small></span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @elseif($product_detail->size)
+                                    <div class="size mb-4">
+                                        <h4 class="pdp-field-label">Available Sizes</h4>
+                                        <ul class="pdp-size-list">
+                                            @foreach(explode(',', $product_detail->size) as $size)
+                                                <li><span class="pdp-size-chip">{{ trim($size) }}</span></li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endif
+
+                                <div class="d-flex flex-wrap align-items-end" style="gap: 12px;">
+                                    <div class="quantity m-0">
+                                        <h6 class="pdp-field-label mb-2">Quantity</h6>
+                                        <div class="input-group">
+                                            <div class="button minus">
+                                                <button type="button" class="btn btn-primary btn-number" disabled="disabled" data-type="minus" data-field="quant[1]" aria-label="Decrease quantity">
+                                                    <i class="ti-minus"></i>
+                                                </button>
                                             </div>
-                                            <div class="product-action-2">
-                                                <a title="Add to cart" href="{{route('add-to-cart',$data->slug)}}">Add to Cart</a>
+                                            <input type="text" name="quant[1]" class="input-number" data-min="1" data-max="{{ max(1, $product_detail->stock) }}" value="1" id="quantity" aria-label="Quantity">
+                                            <div class="button plus">
+                                                <button type="button" class="btn btn-primary btn-number" data-type="plus" data-field="quant[1]" aria-label="Increase quantity">
+                                                    <i class="ti-plus"></i>
+                                                </button>
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="product-content">
-                                        <h3><a href="{{route('product-detail',$data->slug)}}">{{$data->title}}</a></h3>
-                                        <div class="product-price">
-                                            @php 
-                                                $after_discount=($data->price-(($data->discount*$data->price)/100));
-                                            @endphp
-                                            <span class="old">${{number_format($data->price,2)}}</span>
-                                            <span>${{number_format($after_discount,2)}}</span>
-                                        </div>
-                                      
+                                    <div class="add-to-cart m-0 d-flex flex-grow-1" style="gap: 10px;">
+                                        <button type="submit" class="btn btn-brand flex-grow-1" @if($product_detail->stock <= 0) disabled @endif>
+                                            {{ $product_detail->stock > 0 ? 'Add to Bag' : 'Out of Stock' }}
+                                        </button>
+                                        <a href="{{ route('add-to-wishlist', $product_detail->slug) }}" class="btn btn-outline-neutral min" aria-label="Save to wishlist" title="Save to wishlist"><i class="ti-heart"></i></a>
                                     </div>
                                 </div>
-                                <!-- End Single Product -->
-                                	
-                            @endif
-                        @endforeach
+                            </form>
+
+                            <div class="pdp-trust-list mt-4">
+                                <div class="pdp-trust-item">
+                                    <i class="ti-truck"></i>
+                                    <div>
+                                        <strong>Free standard shipping over ₱1,500</strong>
+                                        <span>Flat-rate shipping &amp; live tracking on every order.</span>
+                                    </div>
+                                </div>
+                                <div class="pdp-trust-item">
+                                    <i class="ti-reload"></i>
+                                    <div>
+                                        <strong>30-day returns &amp; exchanges</strong>
+                                        <span>Easy returns in original condition within 30 days.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="product-info">
+                        <ul class="nav nav-tabs" id="pdpTabs" role="tablist">
+                            <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#description" role="tab">Description</a></li>
+                            <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#reviews" role="tab">Reviews ({{ $revCount }})</a></li>
+                        </ul>
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="description" role="tabpanel">
+                                <div class="tab-single">
+                                    <div class="single-des">{!! $product_detail->description !!}</div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="reviews" role="tabpanel">
+                                <div class="tab-single review-panel">
+                                    <div class="comment-review mb-4">
+                                        <h5>Write a Review</h5>
+                                        @auth
+                                            <form class="form mt-3" method="post" action="{{ route('review.store', $product_detail->slug) }}">
+                                                @csrf
+                                                <div class="mb-2">
+                                                    <div class="rating_box">
+                                                        <div class="star-rating">
+                                                            <div class="star-rating__wrap">
+                                                                @for($s = 5; $s >= 1; $s--)
+                                                                    <input class="star-rating__input" id="star-rating-{{ $s }}" type="radio" name="rate" value="{{ $s }}" {{ $s === 5 ? 'checked' : '' }}>
+                                                                    <label class="star-rating__ico fa fa-star-o" for="star-rating-{{ $s }}" title="{{ $s }} stars"></label>
+                                                                @endfor
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    @error('rate')
+                                                        <span class="text-danger small d-block">{{ $message }}</span>
+                                                    @enderror
+                                                </div>
+                                                <div class="form-group">
+                                                    <textarea name="review" rows="4" class="form-control" placeholder="Share your experience with this product..." required></textarea>
+                                                </div>
+                                                <button type="submit" class="btn btn-brand">Submit Review</button>
+                                            </form>
+                                        @else
+                                            <div class="guest-prompt-box">
+                                                <p class="mb-2">Sign in to leave a verified product review.</p>
+                                                <a href="{{ route('login.form') }}" class="btn btn-brand btn-sm mr-2">Sign In</a>
+                                                <a href="{{ route('register.form') }}" class="btn btn-outline-neutral btn-sm">Create Account</a>
+                                            </div>
+                                        @endauth
+                                    </div>
+
+                                    <div class="ratting-main">
+                                        @if($revCount > 0)
+                                            <div class="avg-ratting mb-3">
+                                                <h4>{{ number_format($avgRate, 1) }} <span>/ 5</span></h4>
+                                                <span>Based on {{ $revCount }} {{ \Illuminate\Support\Str::plural('review', $revCount) }}</span>
+                                            </div>
+                                            @foreach($product_detail->getReview as $data)
+                                                @php
+                                                    $reviewerName = optional($data->user_info)->name ?? 'Customer';
+                                                    $reviewerPhoto = optional($data->user_info)->photo ?: asset('backend/img/avatar.png');
+                                                @endphp
+                                                <div class="single-rating">
+                                                    <div class="rating-author">
+                                                        <img src="{{ $reviewerPhoto }}" alt="{{ $reviewerName }}">
+                                                    </div>
+                                                    <div class="rating-des">
+                                                        <h6>{{ $reviewerName }}</h6>
+                                                        <div class="ratings">
+                                                            <ul class="rating">
+                                                                @for($i = 1; $i <= 5; $i++)
+                                                                    <li><i class="fa {{ $data->rate >= $i ? 'fa-star' : 'fa-star-o' }}"></i></li>
+                                                                @endfor
+                                                            </ul>
+                                                            <div class="rate-count">(<span>{{ $data->rate }}</span>)</div>
+                                                        </div>
+                                                        <p>{{ $data->review }}</p>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        @else
+                                            <p class="text-muted mb-0">No customer reviews yet.</p>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
-	<!-- End Most Popular Area -->
+    </section>
+
+    @if($relatedProducts->isNotEmpty())
+        <section class="product-area modern-section modern-section-surface">
+            <div class="container">
+                <div class="section-header-row">
+                    <div>
+                        <span class="section-eyebrow">More to Explore</span>
+                        <h2>Related Products</h2>
+                    </div>
+                </div>
+                <div class="row">
+                    @foreach($relatedProducts->take(4) as $rel)
+                        <div class="col-lg-3 col-md-6 col-12">
+                            @include('frontend.partials.product-card', ['product' => $rel])
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
 @endsection
-@push('styles')
-	<style>
-		.rating_box { display: inline-flex; }
-		.star-rating { font-size: 0; padding: 0 10px; }
-		.star-rating__wrap { display: inline-block; font-size: 1rem; position: relative; }
-		.star-rating__wrap:after { content: ""; display: table; clear: both; }
-		.star-rating__ico {
-			float: right;
-			padding-left: 4px;
-			cursor: pointer;
-			color: var(--accent, #b45309);
-			font-size: 18px;
-			margin-top: 5px;
-		}
-		.star-rating__ico:last-child { padding-left: 0; }
-		.star-rating__input {
-			position: absolute;
-			opacity: 0;
-			width: 1px;
-			height: 1px;
-			margin: 0;
-		}
-		.star-rating__input:focus-visible + .star-rating__ico {
-			outline: 2px solid var(--accent, #0f172a);
-			outline-offset: 2px;
-			border-radius: 2px;
-		}
-		.star-rating__ico:hover:before,
-		.star-rating__ico:hover ~ .star-rating__ico:before,
-		.star-rating__input:checked ~ .star-rating__ico:before {
-			content: "\F005";
-		}
-	</style>
+
+@push('scripts')
+<script>
+    $(document).on('change', 'input[name="variant_id"]', function () {
+        var price = $(this).data('price');
+        var stock = parseInt($(this).data('stock'), 10) || 1;
+        if (price) {
+            $('.pdp-price-current').text('₱' + price);
+        }
+        $('#quantity').attr('data-max', Math.max(1, stock));
+    });
+</script>
 @endpush
