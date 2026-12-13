@@ -1,171 +1,137 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Order @if($order)- {{$order->order_number}} @endif</title>
-  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
+    <meta charset="utf-8">
+    <title>Invoice {{ $order ? $order->order_number : '' }}</title>
+    <style>
+        body { font-family: DejaVu Sans, Helvetica, Arial, sans-serif; color: #1C1917; font-size: 12px; line-height: 1.5; margin: 0; padding: 24px; }
+        .header-table, .meta-table, .items-table, .totals-table { width: 100%; border-collapse: collapse; }
+        .brand { font-size: 22px; font-weight: bold; color: #1E40AF; }
+        .muted { color: #57534E; font-size: 11px; }
+        .box { background: #F8F7F4; border: 1px solid #E6E0D6; padding: 12px 14px; border-radius: 6px; }
+        .items-table { margin-top: 18px; }
+        .items-table th { background: #1C1917; color: #FFFFFF; text-align: left; padding: 8px 10px; font-size: 11px; text-transform: uppercase; }
+        .items-table td { padding: 8px 10px; border-bottom: 1px solid #E6E0D6; vertical-align: top; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .totals-table { margin-top: 14px; width: 260px; margin-left: auto; }
+        .totals-table td { padding: 4px 6px; }
+        .totals-final td { border-top: 2px solid #1C1917; font-weight: bold; font-size: 13px; padding-top: 8px; }
+        .footer-note { margin-top: 32px; padding-top: 12px; border-top: 1px solid #E6E0D6; text-align: center; color: #57534E; font-size: 11px; }
+    </style>
 </head>
 <body>
-
 @if($order)
-<style type="text/css">
-  .invoice-header {
-    background: #f7f7f7;
-    padding: 10px 20px 10px 20px;
-    border-bottom: 1px solid gray;
-  }
-  .site-logo {
-    margin-top: 20px;
-  }
-  .invoice-right-top h3 {
-    padding-right: 20px;
-    margin-top: 20px;
-    color: green;
-    font-size: 30px!important;
-    font-family: serif;
-  }
-  .invoice-left-top {
-    border-left: 4px solid green;
-    padding-left: 20px;
-    padding-top: 20px;
-  }
-  .invoice-left-top p {
-    margin: 0;
-    line-height: 20px;
-    font-size: 16px;
-    margin-bottom: 3px;
-  }
-  thead {
-    background: green;
-    color: #FFF;
-  }
-  .authority h5 {
-    margin-top: -10px;
-    color: green;
-  }
-  .thanks h4 {
-    color: green;
-    font-size: 25px;
-    font-weight: normal;
-    font-family: serif;
-    margin-top: 20px;
-  }
-  .site-address p {
-    line-height: 6px;
-    font-weight: 300;
-  }
-  .table tfoot .empty {
-    border: none;
-  }
-  .table-bordered {
-    border: none;
-  }
-  .table-header {
-    padding: .75rem 1.25rem;
-    margin-bottom: 0;
-    background-color: rgba(0,0,0,.03);
-    border-bottom: 1px solid rgba(0,0,0,.125);
-  }
-  .table td, .table th {
-    padding: .30rem;
-  }
-</style>
-  <div class="invoice-header">
-    <div class="float-left site-logo">
-      <img src="{{asset('backend/img/logo.png')}}" alt="">
-    </div>
-    <div class="float-right site-address">
-      <h4>{{env('APP_NAME')}}</h4>
-      <p>{{env('APP_ADDRESS')}}</p>
-      <p>Phone: <a href="tel:{{env('APP_PHONE')}}">{{env('APP_PHONE')}}</a></p>
-      <p>Email: <a href="mailto:{{env('APP_EMAIL')}}">{{env('APP_EMAIL')}}</a></p>
-    </div>
-    <div class="clearfix"></div>
-  </div>
-  <div class="invoice-description">
-    <div class="invoice-left-top float-left">
-      <h6>Invoice to</h6>
-       <h3>{{$order->first_name}} {{$order->last_name}}</h3>
-       <div class="address">
-        <p>
-          <strong>Country: </strong>
-          {{$order->country}}
-        </p>
-        <p>
-          <strong>Address: </strong>
-          {{ implode(', ', array_filter([$order->address1, $order->address2])) }}
-        </p>
-         <p><strong>Phone:</strong> {{ $order->phone }}</p>
-         <p><strong>Email:</strong> {{ $order->email }}</p>
-       </div>
-    </div>
-    <div class="invoice-right-top float-right" class="text-right">
-      <h3>Invoice #{{$order->order_number}}</h3>
-      <p>{{ $order->created_at->format('D d m Y') }}</p>
-      {{-- <img class="img-responsive" src="data:image/png;base64, {{ base64_encode(QrCode::format('png')->size(150)->generate(route('admin.product.order.show', $order->id )))}}"> --}}
-    </div>
-    <div class="clearfix"></div>
-  </div>
-  <section class="order_details pt-3">
-    <div class="table-header">
-      <h5>Order Details</h5>
-    </div>
-    <table class="table table-bordered table-stripe">
-      <thead>
+    @php
+        $settings = Helper::settings();
+        $pdfLogoRel = ltrim(optional($settings)->logo ?: 'images/logo.png', '/');
+        $pdfLogoFile = file_exists(public_path($pdfLogoRel)) ? public_path($pdfLogoRel) : (file_exists(public_path('images/logo.png')) ? public_path('images/logo.png') : null);
+        $pdfLogoDataUri = $pdfLogoFile ? ('data:image/png;base64,' . base64_encode(file_get_contents($pdfLogoFile))) : null;
+        $lineItems = ($order->items && $order->items->isNotEmpty()) ? $order->items : $order->cart_info;
+        $discount = (float) ($order->coupon ?? 0);
+        $netItems = max(0, (float) $order->sub_total - $discount);
+        $chargedShipping = max(0, round((float) $order->total_amount - $netItems, 2));
+    @endphp
+
+    <table class="header-table" style="margin-bottom: 18px; border-bottom: 2px solid #1E40AF; padding-bottom: 12px;">
         <tr>
-          <th scope="col" class="col-6">Product</th>
-          <th scope="col" class="col-3">Quantity</th>
-          <th scope="col" class="col-3">Total</th>
+            <td>
+                <div class="brand">
+                    @if($pdfLogoDataUri)
+                        <img src="{{ $pdfLogoDataUri }}" alt="" style="width: 28px; height: 28px; vertical-align: middle; margin-right: 6px;">
+                    @endif
+                    <span style="vertical-align: middle;">{{ config('app.name') }}</span>
+                </div>
+                @if(optional($settings)->address)<div class="muted">{{ $settings->address }}</div>@endif
+                @if(optional($settings)->email || optional($settings)->phone)
+                    <div class="muted">{{ implode(' · ', array_filter([optional($settings)->email, optional($settings)->phone])) }}</div>
+                @endif
+            </td>
+            <td class="text-right">
+                <div style="font-size: 16px; font-weight: bold;">INVOICE #{{ $order->order_number }}</div>
+                <div class="muted">Date: {{ $order->created_at->format('M d, Y g:i A') }}</div>
+                <div class="muted">Payment: {{ strtoupper($order->payment_method) }} ({{ ucfirst(strtolower($order->payment_status)) }})</div>
+                @if($order->payment_reference)
+                    <div class="muted">Ref: {{ $order->payment_reference }}</div>
+                @endif
+            </td>
         </tr>
-      </thead>
-      <tbody>
-      @foreach($order->cart_info as $cart)
+    </table>
+
+    <table class="meta-table">
         <tr>
-          <td><span>{{ optional($cart->product)->title ?? 'Product #' . $cart->product_id }}</span></td>
-          <td>x{{$cart->quantity}}</td>
-          <td><span>${{number_format($cart->amount, 2)}}</span></td>
+            <td style="width: 55%; padding-right: 10px;">
+                <div class="box">
+                    <div class="muted" style="text-transform: uppercase; font-weight: bold; margin-bottom: 4px;">Billed &amp; Shipped To</div>
+                    <div><strong>{{ $order->first_name }} {{ $order->last_name }}</strong></div>
+                    <div>{{ implode(', ', array_filter([$order->address1, $order->address2])) }}</div>
+                    <div>{{ $order->country }} {{ $order->post_code }}</div>
+                    <div class="muted">{{ $order->email }} &middot; {{ $order->phone }}</div>
+                </div>
+            </td>
+            <td style="width: 45%; padding-left: 10px;">
+                <div class="box">
+                    <div class="muted" style="text-transform: uppercase; font-weight: bold; margin-bottom: 4px;">Order Summary</div>
+                    <div>Status: <strong>{{ ucfirst($order->status) }}</strong></div>
+                    <div>Items: <strong>{{ $order->quantity }}</strong></div>
+                    <div>Shipping: <strong>{{ optional($order->shipping)->type ?? 'Standard' }}</strong></div>
+                </div>
+            </td>
         </tr>
-      @endforeach
-      </tbody>
-      <tfoot>
+    </table>
+
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th class="text-right">Unit Price</th>
+                <th class="text-center">Qty</th>
+                <th class="text-right">Line Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($lineItems as $item)
+                <tr>
+                    <td>
+                        <strong>{{ $item->product_title ?? optional($item->product)->title ?? 'Product #' . $item->product_id }}</strong>
+                        @if(!empty($item->variant_label) || !empty($item->sku))
+                            <div class="muted">
+                                {{ implode(' · ', array_filter([$item->variant_label ?? null, $item->sku ?? null])) }}
+                            </div>
+                        @endif
+                    </td>
+                    <td class="text-right">PHP {{ number_format((float) ($item->unit_price ?? $item->price), 2) }}</td>
+                    <td class="text-center">{{ $item->quantity }}</td>
+                    <td class="text-right">PHP {{ number_format((float) ($item->line_total ?? $item->amount), 2) }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+
+    <table class="totals-table">
         <tr>
-          <th scope="col" class="empty"></th>
-          <th scope="col" class="text-right">Subtotal:</th>
-          <th scope="col"><span>${{number_format($order->sub_total, 2)}}</span></th>
+            <td class="muted">Subtotal</td>
+            <td class="text-right">PHP {{ number_format((float) $order->sub_total, 2) }}</td>
         </tr>
-        @if(!empty($order->coupon) && $order->coupon > 0)
-        <tr>
-          <th scope="col" class="empty"></th>
-          <th scope="col" class="text-right">Discount:</th>
-          <th scope="col"><span>-${{number_format($order->coupon, 2)}}</span></th>
-        </tr>
+        @if($discount > 0)
+            <tr>
+                <td class="muted">Promo Discount</td>
+                <td class="text-right">-PHP {{ number_format($discount, 2) }}</td>
+            </tr>
         @endif
         <tr>
-          <th scope="col" class="empty"></th>
-          <th scope="col" class="text-right">Shipping:</th>
-          <th><span>${{number_format((float) optional($order->shipping)->price, 2)}}</span></th>
+            <td class="muted">Shipping</td>
+            <td class="text-right">{{ $chargedShipping > 0 ? 'PHP ' . number_format($chargedShipping, 2) : 'Free' }}</td>
         </tr>
-        <tr>
-          <th scope="col" class="empty"></th>
-          <th scope="col" class="text-right">Total:</th>
-          <th>
-            <span>
-                ${{number_format($order->total_amount,2)}}
-            </span>
-          </th>
+        <tr class="totals-final">
+            <td>Total</td>
+            <td class="text-right">PHP {{ number_format((float) $order->total_amount, 2) }}</td>
         </tr>
-      </tfoot>
     </table>
-  </section>
-  <div class="thanks mt-3">
-    <h4>Thank you for your business !!</h4>
-  </div>
-  <div class="authority float-right mt-5">
-    <p>-----------------------------------</p>
-    <h5>Authority Signature:</h5>
-  </div>
-  <div class="clearfix"></div>
-@else
-  <h5 class="text-danger">Invalid</h5>
+
+    <div class="footer-note">
+        Thank you for shopping with {{ config('app.name') }}.
+    </div>
 @endif
 </body>
 </html>
