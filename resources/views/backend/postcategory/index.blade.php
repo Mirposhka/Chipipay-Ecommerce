@@ -8,9 +8,9 @@
             @include('backend.layouts.notification')
          </div>
      </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Post Category Lists</h6>
-      <a href="{{route('post-category.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add Post Category</a>
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+      <h6 class="m-0 font-weight-bold">Journal Categories</h6>
+      <a href="{{route('post-category.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Category</a>
     </div>
     <div class="card-body">
       <div class="table-responsive">
@@ -73,7 +73,11 @@
         </table>
         <span style="float:right">{{$postCategories->links()}}</span>
         @else
-          <h6 class="text-center">No Post Category found!!! Please create post category</h6>
+          <div class="text-center py-5">
+            <h6 class="font-weight-bold mb-1">No journal categories yet</h6>
+            <p class="text-muted small mb-3">Create editorial categories to organize your journal posts.</p>
+            <a href="{{route('post-category.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Category</a>
+          </div>
         @endif
       </div>
     </div>

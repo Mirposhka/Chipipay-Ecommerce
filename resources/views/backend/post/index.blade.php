@@ -8,9 +8,9 @@
             @include('backend.layouts.notification')
          </div>
      </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Post Lists</h6>
-      <a href="{{route('post.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add Post</a>
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+      <h6 class="m-0 font-weight-bold">Journal Posts</h6>
+      <a href="{{route('post.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Post</a>
     </div>
     <div class="card-body">
       <div class="table-responsive">
@@ -40,7 +40,7 @@
                 <tr>
                     <td>{{$post->id}}</td>
                     <td>{{$post->title}}</td>
-                    <td>{{$post->cat_info->title}}</td>
+                    <td>{{ optional($post->cat_info)->title ?? '—' }}</td>
                     <td>{{$post->tags}}</td>
 
                     <td>
@@ -76,11 +76,15 @@
         </table>
         <span style="float:right">{{$posts->links()}}</span>
         @else
-          <h6 class="text-center">No posts found!!! Please create Post</h6>
+          <div class="text-center py-5">
+            <h6 class="font-weight-bold mb-1">No journal posts published</h6>
+            <p class="text-muted small mb-3">Share editorial stories, buying guides, and announcements with shoppers.</p>
+            <a href="{{route('post.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Post</a>
+          </div>
         @endif
       </div>
     </div>
-    <!-- Visit 'codeastro' for more projects -->
+    
 </div>
 @endsection
 

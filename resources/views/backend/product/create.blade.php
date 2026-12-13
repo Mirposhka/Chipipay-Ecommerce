@@ -59,8 +59,8 @@
         </div>
 
         <div class="form-group">
-          <label for="price" class="col-form-label">Price($) <span class="text-danger">*</span></label>
-          <input id="price" type="number" name="price" placeholder="Enter price"  value="{{old('price')}}" class="form-control">
+          <label for="price" class="col-form-label">Price (₱) <span class="text-danger">*</span></label>
+          <input id="price" type="number" step="0.01" min="0" name="price" placeholder="Enter price" value="{{old('price')}}" class="form-control">
           @error('price')
           <span class="text-danger">{{$message}}</span>
           @enderror
@@ -68,7 +68,7 @@
 
         <div class="form-group">
           <label for="discount" class="col-form-label">Discount(%)</label>
-          <input id="discount" type="number" name="discount" min="0" max="100" placeholder="Enter discount"  value="{{old('discount')}}" class="form-control">
+          <input id="discount" type="number" step="0.01" name="discount" min="0" max="100" placeholder="Enter discount" value="{{old('discount')}}" class="form-control">
           @error('discount')
           <span class="text-danger">{{$message}}</span>
           @enderror
@@ -129,7 +129,7 @@
           <div class="input-group">
               <span class="input-group-btn">
                   <a id="lfm" data-input="thumbnail" data-preview="holder" class="btn btn-secondary text-white">
-                  <i class="fa fa-picture-o"></i> Choose
+                  <i class="fas fa-image mr-1"></i> Choose
                   </a>
               </span>
           <input id="thumbnail" class="form-control" type="text" name="photo" value="{{old('photo')}}">

@@ -16,8 +16,8 @@
         </div>
 
         <div class="form-group">
-          <label for="price" class="col-form-label">Price <span class="text-danger">*</span></label>
-        <input id="price" type="number" name="price" placeholder="Enter price"  value="{{old('price')}}" class="form-control">
+          <label for="price" class="col-form-label">Price (₱) <span class="text-danger">*</span></label>
+        <input id="price" type="number" step="0.01" min="0" name="price" placeholder="Enter price" value="{{old('price')}}" class="form-control">
         @error('price')
         <span class="text-danger">{{$message}}</span>
         @enderror
