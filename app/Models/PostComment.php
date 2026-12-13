@@ -12,11 +12,11 @@ class PostComment extends Model
         return $this->hasOne('App\User','id','user_id');
     }
     public static function getAllComments(){
-        return PostComment::with('user_info')->paginate(10);
+        return PostComment::with(['user_info', 'post'])->orderBy('id', 'DESC')->paginate(10);
     }
 
     public static function getAllUserComments(){
-        return PostComment::where('user_id',auth()->user()->id)->with('user_info')->paginate(10);
+        return PostComment::where('user_id',auth()->user()->id)->with(['user_info', 'post'])->orderBy('id', 'DESC')->paginate(10);
     }
 
     public function post(){
@@ -24,6 +24,6 @@ class PostComment extends Model
     }
 
     public function replies(){
-        return $this->hasMany(PostComment::class,'parent_id')->where('status','active');
+        return $this->hasMany(PostComment::class,'parent_id')->where('status','active')->with('user_info');
     }
 }
