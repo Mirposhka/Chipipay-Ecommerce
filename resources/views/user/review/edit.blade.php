@@ -1,44 +1,39 @@
 @extends('user.layouts.master')
+@section('title', config('app.name') . ' | Edit Review')
 
-@section('title','Review Edit')
-
-@section('main-content')
-<div class="card">
-  <h5 class="card-header">Review Edit</h5>
-  <div class="card-body">
-    <form action="{{route('user.productreview.update',$review->id)}}" method="POST">
-      @csrf
-      @method('PATCH')
-      <div class="form-group">
-        <label for="name">Review By:</label>
-        <input type="text" disabled class="form-control" value="{{$review->user_info->name}}">
-      </div>
-      <div class="form-group">
-        <label for="review">Review</label>
-      <textarea name="review" id="" cols="20" rows="10" class="form-control">{{$review->review}}</textarea>
-      </div>
-      <div class="form-group">
-        <label for="status">Status :</label>
-        <select name="status" id="" class="form-control">
-          <option value="">--Select Status--</option>
-          <option value="active" {{(($review->status=='active')? 'selected' : '')}}>Active</option>
-          <option value="inactive" {{(($review->status=='inactive')? 'selected' : '')}}>Inactive</option>
-        </select>
-      </div>
-      <button type="submit" class="btn btn-primary">Update</button>
-    </form>
-  </div>
-</div>
+@section('account-content')
+    <div class="account-card">
+        <div class="account-card-header">
+            <h5>Edit Product Review</h5>
+            <a href="{{ route('user.productreview.index') }}" class="btn btn-outline-neutral btn-sm">&larr; My Reviews</a>
+        </div>
+        <div class="account-card-body">
+            <form action="{{ route('user.productreview.update', $review->id) }}" method="POST">
+                @csrf
+                @method('PATCH')
+                <div class="form-group">
+                    <label class="font-weight-bold small">Product</label>
+                    <input type="text" disabled class="form-control" value="{{ optional($review->product)->title ?? 'Product' }}">
+                </div>
+                <div class="form-group">
+                    <label for="rate" class="font-weight-bold small">Star Rating</label>
+                    <select name="rate" id="rate" class="form-control no-nice-select" required>
+                        @for($r = 5; $r >= 1; $r--)
+                            <option value="{{ $r }}" {{ (int) old('rate', $review->rate) === $r ? 'selected' : '' }}>{{ $r }} {{ \Illuminate\Support\Str::plural('Star', $r) }}</option>
+                        @endfor
+                    </select>
+                    @error('rate')<span class="text-danger small">{{ $message }}</span>@enderror
+                </div>
+                <div class="form-group">
+                    <label for="review" class="font-weight-bold small">Your Review</label>
+                    <textarea name="review" id="review" rows="5" class="form-control" required>{{ old('review', $review->review) }}</textarea>
+                    @error('review')<span class="text-danger small">{{ $message }}</span>@enderror
+                </div>
+                <div class="d-flex justify-content-end" style="gap: 8px;">
+                    <a href="{{ route('user.productreview.index') }}" class="btn btn-outline-neutral">Cancel</a>
+                    <button type="submit" class="btn btn-brand">Save Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
 @endsection
-
-@push('styles')
-<style>
-    .order-info,.shipping-info{
-        background:#ECECEC;
-        padding:20px;
-    }
-    .order-info h4,.shipping-info h4{
-        text-decoration: underline;
-    }
-</style>
-@endpush

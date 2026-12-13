@@ -1,2 +1,8 @@
 *
 !.gitignore
+!photos/
+!photos/1/
+!photos/1/products/
+!photos/1/products/*.svg
+!photos/1/categories/
+!photos/1/categories/*.svg

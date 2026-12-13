@@ -13,14 +13,17 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Auth::routes(['register'=>false]);
+Auth::routes(['register' => false, 'login' => false]);
 
-Route::get('user/login','FrontendController@login')->name('login.form');
-Route::post('user/login','FrontendController@loginSubmit')->name('login.submit');
-Route::get('user/logout','FrontendController@logout')->name('user.logout');
+Route::redirect('login', 'user/login')->name('login');
+Route::post('login', 'FrontendController@loginSubmit')->middleware('guest');
 
-Route::get('user/register','FrontendController@register')->name('register.form');
-Route::post('user/register','FrontendController@registerSubmit')->name('register.submit');
+Route::get('user/login', 'FrontendController@login')->middleware('guest')->name('login.form');
+Route::post('user/login', 'FrontendController@loginSubmit')->middleware('guest')->name('login.submit');
+Route::get('user/logout', 'FrontendController@logout')->name('user.logout');
+
+Route::get('user/register', 'FrontendController@register')->middleware('guest')->name('register.form');
+Route::post('user/register', 'FrontendController@registerSubmit')->middleware('guest')->name('register.submit');
 // Socialite 
 Route::get('login/{provider}/', 'Auth\LoginController@redirect')->name('login.redirect');
 Route::get('login/{provider}/callback/', 'Auth\LoginController@Callback')->name('login.callback');
@@ -33,15 +36,16 @@ Route::get('/about-us','FrontendController@aboutUs')->name('about-us');
 Route::get('/contact','FrontendController@contact')->name('contact');
 Route::post('/contact/message','MessageController@store')->name('contact.store');
 Route::get('product-detail/{slug}','FrontendController@productDetail')->name('product-detail');
-Route::post('/product/search','FrontendController@productSearch')->name('product.search');
+Route::match(['get', 'post'], '/product/search', 'FrontendController@productSearch')->name('product.search');
+Route::get('/api/search-suggest','FrontendController@searchSuggest')->name('product.search.suggest');
 Route::get('/product-cat/{slug}','FrontendController@productCat')->name('product-cat');
 Route::get('/product-sub-cat/{slug}/{sub_slug}','FrontendController@productSubCat')->name('product-sub-cat');
 Route::get('/product-brand/{slug}','FrontendController@productBrand')->name('product-brand');
-// Cart section
-Route::get('/add-to-cart/{slug}','CartController@addToCart')->name('add-to-cart')->middleware('user');
-Route::post('/add-to-cart','CartController@singleAddToCart')->name('single-add-to-cart')->middleware('user');
-Route::get('cart-delete/{id}','CartController@cartDelete')->name('cart-delete')->middleware('user');
-Route::post('cart-update','CartController@cartUpdate')->name('cart.update')->middleware('user');
+// Cart section (supports both guests via session and authenticated users)
+Route::get('/add-to-cart/{slug}','CartController@addToCart')->name('add-to-cart');
+Route::post('/add-to-cart','CartController@singleAddToCart')->name('single-add-to-cart');
+Route::get('cart-delete/{id}','CartController@cartDelete')->name('cart-delete');
+Route::post('cart-update','CartController@cartUpdate')->name('cart.update');
 
 Route::get('/cart',function(){
     return view('frontend.pages.cart');
@@ -79,11 +83,13 @@ Route::post('product/{slug}/review','ProductReviewController@store')->name('revi
 // Post Comment
 Route::post('post/{slug}/comment','PostCommentController@store')->name('post-comment.store')->middleware('user');
 // Coupon
-Route::post('/coupon-store','CouponController@couponStore')->name('coupon-store')->middleware('user');
-// Payment
-Route::get('payment', 'PayPalController@payment')->name('payment');
-Route::get('cancel', 'PayPalController@cancel')->name('payment.cancel');
-Route::get('payment/success', 'PayPalController@success')->name('payment.success');
+Route::post('/coupon-store','CouponController@couponStore')->name('coupon-store');
+Route::post('/coupon-remove','CouponController@couponRemove')->name('coupon-remove');
+// Payment & Webhooks
+Route::post('webhooks/paypal', 'PaypalController@webhook')->name('webhooks.paypal');
+Route::get('payment/success', 'PaypalController@success')->name('payment.success')->middleware('user');
+Route::get('cancel', 'PaypalController@cancel')->name('payment.cancel')->middleware('user');
+Route::get('payment/{order}', 'PaypalController@payment')->where('order', '[0-9]+')->name('payment')->middleware('user');
 
 
 
@@ -179,6 +185,6 @@ Route::group(['prefix'=>'/user','middleware'=>['user']],function(){
 
 });
 
-Route::group(['prefix' => 'laravel-filemanager', 'middleware' => ['web', 'auth']], function () {
+Route::group(['prefix' => 'laravel-filemanager', 'middleware' => ['web', 'auth', 'admin']], function () {
     \UniSharp\LaravelFilemanager\Lfm::routes();
 });
