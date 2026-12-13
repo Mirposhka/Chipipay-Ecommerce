@@ -1,10 +1,11 @@
 {
-    "name": "laravel/laravel",
+    "name": "chipipay/store",
     "type": "project",
-    "description": "The Laravel Framework.",
+    "description": "ChiPipay everyday essentials storefront and admin dashboard.",
     "keywords": [
-        "framework",
-        "laravel"
+        "ecommerce",
+        "laravel",
+        "store"
     ],
     "license": "MIT",
     "require": {

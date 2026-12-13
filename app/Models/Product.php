@@ -23,8 +23,18 @@ class Product extends Model
     public function getReview(){
         return $this->hasMany('App\Models\ProductReview','product_id','id')->with('user_info')->where('status','active')->orderBy('id','DESC');
     }
+    public function variants()
+    {
+        return $this->hasMany(ProductVariant::class, 'product_id')->orderBy('id', 'asc');
+    }
+
+    public function activeVariants()
+    {
+        return $this->hasMany(ProductVariant::class, 'product_id')->where('status', 'active')->orderBy('id', 'asc');
+    }
+
     public static function getProductBySlug($slug){
-        return Product::with(['cat_info','rel_prods','getReview'])->where('slug',$slug)->first();
+        return Product::with(['cat_info','rel_prods','getReview','activeVariants'])->where('slug',$slug)->first();
     }
     public static function countActiveProduct(){
         $data=Product::where('status','active')->count();
