@@ -1,6 +1,6 @@
 @extends('backend.layouts.master')
 
-@section('title','Comment Edit')
+@section('title', config('app.name') . ' | Edit Comment')
 
 @section('main-content')
 <div class="card">
@@ -11,7 +11,7 @@
       @method('PATCH')
       <div class="form-group">
         <label for="name">By:</label>
-        <input type="text" disabled class="form-control" value="{{$comment->user_info->name}}">
+        <input type="text" disabled class="form-control" value="{{ optional($comment->user_info)->name ?? 'Deleted User' }}">
       </div>
       <div class="form-group">
         <label for="comment">comment</label>
