@@ -29,7 +29,12 @@ class LoginController extends Controller
      *
      * @var string
      */
-    protected $redirectTo = RouteServiceProvider::HOME;
+    protected function redirectTo()
+    {
+        return (Auth::check() && Auth::user()->role === 'admin')
+            ? route('admin')
+            : route('user');
+    }
 
     /**
      * Create a new controller instance.
@@ -37,9 +42,6 @@ class LoginController extends Controller
      * @return void
      */
 
-    public function credentials(Request $request){
-        return ['email'=>$request->email,'password'=>$request->password,'status'=>'active','role'=>'admin'];
-    }
     public function __construct()
     {
         $this->middleware('guest')->except('logout');
@@ -70,6 +72,7 @@ class LoginController extends Controller
 
         Auth::login($user);
         request()->session()->regenerate();
+        \App\Http\Controllers\CartController::mergeGuestCartForUser((int) $user->id);
         return redirect()->route('home')->with('success', 'Signed in with ' . ucfirst($provider) . '.');
     }
 }

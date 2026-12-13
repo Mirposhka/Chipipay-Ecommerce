@@ -191,6 +191,42 @@ class FrontendController extends Controller
             ->with('recent_products', $recent_products);
     }
 
+    public function searchSuggest(Request $request)
+    {
+        $term = trim((string) $request->query('q', ''));
+        if (mb_strlen($term) < 2) {
+            return response()->json([]);
+        }
+
+        $query = Product::with('cat_info')
+            ->where('status', 'active')
+            ->where(function ($q) use ($term) {
+                $q->where('title', 'like', '%' . $term . '%')
+                    ->orWhere('summary', 'like', '%' . $term . '%');
+            });
+
+        if ($request->filled('category')) {
+            $catId = Category::where('slug', $request->query('category'))->value('id');
+            if ($catId) {
+                $query->where('cat_id', $catId);
+            }
+        }
+
+        $results = $query->orderBy('id', 'DESC')->limit(5)->get()->map(function ($p) {
+            $photo = explode(',', (string) $p->photo)[0] ?? '';
+            $price = round((float) $p->price * (1 - ((float) ($p->discount ?? 0)) / 100), 2);
+            return [
+                'title' => $p->title,
+                'category' => optional($p->cat_info)->title ?? 'Catalog',
+                'price' => '₱' . number_format($price, 2),
+                'photo' => $photo,
+                'url' => route('product-detail', $p->slug),
+            ];
+        });
+
+        return response()->json($results);
+    }
+
     public function productBrand(Request $request)
     {
         $brand = Brand::where('slug', $request->slug)->where('status', 'active')->first();
@@ -363,7 +399,16 @@ class FrontendController extends Controller
 
         if (Auth::attempt(['email' => $validated['email'], 'password' => $validated['password'], 'status' => 'active'], $remember)) {
             $request->session()->regenerate();
-            return redirect()->intended(route('home'))->with('success', 'Signed in successfully.');
+            CartController::mergeGuestCartForUser((int) Auth::id());
+
+            $intended = $request->session()->pull('url.intended');
+            if (Auth::user()->role === 'admin') {
+                $target = ($intended && \Illuminate\Support\Str::contains($intended, '/admin')) ? $intended : route('admin');
+                return redirect()->to($target)->with('success', 'Signed in successfully.');
+            }
+
+            $target = ($intended && !\Illuminate\Support\Str::contains($intended, '/admin')) ? $intended : route('user');
+            return redirect()->to($target)->with('success', 'Signed in successfully.');
         }
 
         return redirect()->back()
@@ -399,7 +444,8 @@ class FrontendController extends Controller
         if ($user) {
             Auth::login($user);
             $request->session()->regenerate();
-            return redirect()->route('home')->with('success', 'Account created. Welcome!');
+            CartController::mergeGuestCartForUser((int) $user->id);
+            return redirect()->intended(route('home'))->with('success', 'Account created. Welcome!');
         }
 
         return back()->withInput($request->only('name', 'email'))->with('error', 'Registration failed. Please try again.');

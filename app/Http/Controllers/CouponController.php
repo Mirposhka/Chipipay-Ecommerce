@@ -1,74 +1,52 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use App\Models\Coupon;
 use Illuminate\Http\Request;
-use App\Models\Cart;
+
 class CouponController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
-        $coupon=Coupon::orderBy('id','DESC')->paginate('10');
-        return view('backend.coupon.index')->with('coupons',$coupon);
+        $coupon = Coupon::orderBy('id', 'DESC')->paginate(10);
+        return view('backend.coupon.index')->with('coupons', $coupon);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
         return view('backend.coupon.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
-        // return $request->all();
-        $this->validate($request,[
-            'code'=>'string|required',
-            'type'=>'required|in:fixed,percent',
-            'value'=>'required|numeric',
-            'status'=>'required|in:active,inactive'
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+
+        $validated = $request->validate([
+            'code' => 'required|string|max:100|unique:coupons,code',
+            'type' => 'required|in:fixed,percent',
+            'value' => ['required', 'numeric', 'min:0', function ($attr, $val, $fail) use ($request) {
+                if ($request->input('type') === 'percent' && (float) $val > 100) {
+                    $fail('Percentage discount cannot exceed 100%.');
+                }
+            }],
+            'status' => 'required|in:active,inactive',
         ]);
-        $data=$request->all();
-        $status=Coupon::create($data);
-        if($status){
-            request()->session()->flash('success','Coupon added');
-        }
-        else{
-            request()->session()->flash('error','Please try again!!');
-        }
+
+        $status = Coupon::create($validated);
+        request()->session()->flash(
+            $status ? 'success' : 'error',
+            $status ? 'Coupon added.' : 'Unable to add coupon. Please try again.'
+        );
+
         return redirect()->route('coupon.index');
     }
 
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function show($id)
     {
+        return redirect()->route('coupon.index');
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function edit($id)
     {
         $coupon = Coupon::find($id);
@@ -82,10 +60,16 @@ class CouponController extends Controller
     public function update(Request $request, $id)
     {
         $coupon = Coupon::findOrFail($id);
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+
         $validated = $request->validate([
-            'code' => 'string|required|unique:coupons,code,' . $coupon->id,
+            'code' => 'required|string|max:100|unique:coupons,code,' . $coupon->id,
             'type' => 'required|in:fixed,percent',
-            'value' => 'required|numeric|min:0',
+            'value' => ['required', 'numeric', 'min:0', function ($attr, $val, $fail) use ($request) {
+                if ($request->input('type') === 'percent' && (float) $val > 100) {
+                    $fail('Percentage discount cannot exceed 100%.');
+                }
+            }],
             'status' => 'required|in:active,inactive',
         ]);
 
@@ -98,29 +82,18 @@ class CouponController extends Controller
         return redirect()->route('coupon.index');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function destroy($id)
     {
-        $coupon=Coupon::find($id);
-        if($coupon){
-            $status=$coupon->delete();
-            if($status){
-                request()->session()->flash('success','Coupon deleted');
-            }
-            else{
-                request()->session()->flash('error','Error, Please try again');
-            }
-            return redirect()->route('coupon.index');
+        $coupon = Coupon::find($id);
+        if (!$coupon) {
+            return redirect()->back()->with('error', 'Coupon not found.');
         }
-        else{
-            request()->session()->flash('error','Coupon not found');
-            return redirect()->back();
-        }
+
+        $status = $coupon->delete();
+        return redirect()->route('coupon.index')->with(
+            $status ? 'success' : 'error',
+            $status ? 'Coupon deleted.' : 'Error deleting coupon. Please try again.'
+        );
     }
 
     public function couponStore(Request $request)
@@ -129,7 +102,8 @@ class CouponController extends Controller
             'code' => 'required|string|max:100',
         ]);
 
-        $coupon = Coupon::where('code', trim($request->code))
+        $normalized = strtoupper(trim((string) $request->code));
+        $coupon = Coupon::whereRaw('UPPER(code) = ?', [$normalized])
             ->where('status', 'active')
             ->first();
 
@@ -137,15 +111,12 @@ class CouponController extends Controller
             return back()->with('error', 'Invalid or inactive coupon code.');
         }
 
-        $totalPrice = (float) Cart::where('user_id', auth()->id())
-            ->whereNull('order_id')
-            ->sum('amount');
-
+        $totalPrice = (float) \Helper::totalCartPrice();
         if ($totalPrice <= 0) {
             return back()->with('error', 'Add items to your cart before applying a coupon.');
         }
 
-        $discountValue = min($totalPrice, round((float) $coupon->discount($totalPrice), 2));
+        $discountValue = min($totalPrice, round(max(0.0, (float) $coupon->discount($totalPrice)), 2));
 
         session()->put('coupon', [
             'id' => $coupon->id,
@@ -154,5 +125,11 @@ class CouponController extends Controller
         ]);
 
         return redirect()->back()->with('success', 'Coupon applied successfully.');
+    }
+
+    public function couponRemove()
+    {
+        session()->forget('coupon');
+        return redirect()->back()->with('success', 'Coupon removed.');
     }
 }

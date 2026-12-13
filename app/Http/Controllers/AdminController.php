@@ -8,6 +8,7 @@ use App\Models\Settings;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Post;
 use App\User;
 use App\Rules\MatchOldPassword;
@@ -16,49 +17,46 @@ use Carbon\Carbon;
 
 class AdminController extends Controller
 {
-    private function buildRecentUserChart(): array
-    {
-        $since = Carbon::today()->subDays(6);
-        $dates = User::where('created_at', '>=', $since)
-            ->orderBy('created_at')
-            ->pluck('created_at');
-
-        $countsByDay = [];
-        foreach ($dates as $createdAt) {
-            $dayName = Carbon::parse($createdAt)->format('l');
-            $countsByDay[$dayName] = ($countsByDay[$dayName] ?? 0) + 1;
-        }
-
-        $array = [['Name', 'Number']];
-        foreach ($countsByDay as $dayName => $count) {
-            $array[] = [$dayName, $count];
-        }
-
-        return $array;
-    }
-
     public function index()
     {
-        $usersChart = $this->buildRecentUserChart();
-
         $orderCounts = Order::select('status', DB::raw('COUNT(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status');
+
+        $deliveredOrders = (int) ($orderCounts['delivered'] ?? 0);
+        $deliveredRevenue = (float) Order::where('status', 'delivered')->sum('total_amount');
+        $pipelineRevenue = (float) Order::whereIn('status', ['new', 'process'])->sum('total_amount');
 
         $stats = [
             'total_orders' => (int) $orderCounts->sum(),
             'new_orders' => (int) ($orderCounts['new'] ?? 0),
             'processing_orders' => (int) ($orderCounts['process'] ?? 0),
-            'delivered_orders' => (int) ($orderCounts['delivered'] ?? 0),
+            'delivered_orders' => $deliveredOrders,
             'cancelled_orders' => (int) ($orderCounts['cancel'] ?? 0),
+            'delivered_revenue' => $deliveredRevenue,
+            'pipeline_revenue' => $pipelineRevenue,
+            'avg_order_value' => $deliveredOrders > 0
+                ? round($deliveredRevenue / $deliveredOrders, 2)
+                : round((float) Order::where('status', '!=', 'cancel')->avg('total_amount'), 2),
             'active_products' => Product::countActiveProduct(),
+            'low_stock_products' => (int) Product::where('status', 'active')->where('stock', '<=', 5)->count(),
             'active_categories' => Category::countActiveCategory(),
             'active_posts' => Post::countActivePost(),
+            'total_customers' => (int) User::where('role', 'user')->count(),
+            'active_coupons' => (int) Coupon::where('status', 'active')->count(),
         ];
 
+        $recentOrders = Order::orderBy('id', 'DESC')->take(6)->get();
+        $lowStockProducts = Product::with('cat_info')
+            ->where('status', 'active')
+            ->orderBy('stock', 'ASC')
+            ->take(5)
+            ->get();
+
         return view('backend.index')
-            ->with('users', json_encode($usersChart))
-            ->with('stats', $stats);
+            ->with('stats', $stats)
+            ->with('recentOrders', $recentOrders)
+            ->with('lowStockProducts', $lowStockProducts);
     }
 
     public function profile()
@@ -87,7 +85,7 @@ class AdminController extends Controller
 
     public function settings()
     {
-        $data = Settings::first();
+        $data = Settings::firstOrNew([]);
         return view('backend.setting')->with('data', $data);
     }
 
@@ -130,10 +128,5 @@ class AdminController extends Controller
         $request->user()->update(['password' => Hash::make($request->new_password)]);
 
         return redirect()->route('admin')->with('success', 'Password changed successfully.');
-    }
-
-    public function userPieChart(Request $request)
-    {
-        return view('backend.index')->with('course', json_encode($this->buildRecentUserChart()));
     }
 }
