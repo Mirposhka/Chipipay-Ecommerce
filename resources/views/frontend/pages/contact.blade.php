@@ -69,7 +69,7 @@
 									<div class="col-12">
 										<div id="contactFeedback" class="mb-3" role="status" aria-live="polite"></div>
 										<div class="form-group button">
-											<button type="submit" id="contactSubmitBtn" class="btn">Send Message</button>
+											<button type="submit" id="contactSubmitBtn" class="btn btn-brand">Send Message</button>
 										</div>
 									</div>
 								</div>
