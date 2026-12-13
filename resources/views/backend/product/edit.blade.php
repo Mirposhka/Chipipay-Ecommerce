@@ -35,7 +35,7 @@
 
         <div class="form-group">
           <label for="is_featured">Is Featured</label><br>
-          <input type="checkbox" name='is_featured' id='is_featured' value='{{$product->is_featured}}' {{(($product->is_featured) ? 'checked' : '')}}> Yes                        
+          <input type="checkbox" name="is_featured" id="is_featured" value="1" {{ $product->is_featured ? 'checked' : '' }}> Yes                        
         </div>
               {{-- {{$categories}} --}}
 
@@ -63,8 +63,8 @@
         </div>
 
         <div class="form-group">
-          <label for="price" class="col-form-label">Price(NRS) <span class="text-danger">*</span></label>
-          <input id="price" type="number" name="price" placeholder="Enter price"  value="{{$product->price}}" class="form-control">
+          <label for="price" class="col-form-label">Price (₱) <span class="text-danger">*</span></label>
+          <input id="price" type="number" step="0.01" min="0" name="price" placeholder="Enter price" value="{{$product->price}}" class="form-control">
           @error('price')
           <span class="text-danger">{{$message}}</span>
           @enderror
@@ -72,7 +72,7 @@
 
         <div class="form-group">
           <label for="discount" class="col-form-label">Discount(%)</label>
-          <input id="discount" type="number" name="discount" min="0" max="100" placeholder="Enter discount"  value="{{$product->discount}}" class="form-control">
+          <input id="discount" type="number" step="0.01" name="discount" min="0" max="100" placeholder="Enter discount" value="{{$product->discount}}" class="form-control">
           @error('discount')
           <span class="text-danger">{{$message}}</span>
           @enderror
@@ -148,8 +148,51 @@
           <span class="text-danger">{{$message}}</span>
           @enderror
         </div>
+        <div class="form-group mt-4 pt-3 border-top">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div>
+              <label class="mb-0">SKU Variants <span class="text-muted font-weight-normal">(optional — tracks independent stock &amp; price per size/color)</span></label>
+            </div>
+            <button type="button" class="btn btn-outline-neutral btn-sm" id="addVariantRowBtn"><i class="fas fa-plus mr-1"></i> Add Variant</button>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-bordered table-sm" id="variantsTable">
+              <thead>
+                <tr>
+                  <th>SKU Code</th>
+                  <th>Option Label (e.g. Sand / Large)</th>
+                  <th>Price Override (₱)</th>
+                  <th>Stock</th>
+                  <th>Status</th>
+                  <th style="width: 48px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @foreach($product->variants as $vIdx => $variant)
+                  <tr>
+                    <td>
+                      <input type="hidden" name="variants[{{$vIdx}}][id]" value="{{$variant->id}}">
+                      <input type="text" name="variants[{{$vIdx}}][sku]" value="{{$variant->sku}}" class="form-control form-control-sm" placeholder="SKU-001" required>
+                    </td>
+                    <td><input type="text" name="variants[{{$vIdx}}][label]" value="{{$variant->label}}" class="form-control form-control-sm" placeholder="e.g. Natural / M" required></td>
+                    <td><input type="number" step="0.01" min="0" name="variants[{{$vIdx}}][price_override]" value="{{$variant->price_override}}" class="form-control form-control-sm" placeholder="Use base price"></td>
+                    <td><input type="number" min="0" name="variants[{{$vIdx}}][stock]" value="{{$variant->stock}}" class="form-control form-control-sm" required></td>
+                    <td>
+                      <select name="variants[{{$vIdx}}][status]" class="form-control form-control-sm">
+                        <option value="active" {{ $variant->status === 'active' ? 'selected' : '' }}>Active</option>
+                        <option value="inactive" {{ $variant->status === 'inactive' ? 'selected' : '' }}>Inactive</option>
+                      </select>
+                    </td>
+                    <td class="text-center"><button type="button" class="btn btn-danger btn-sm remove-variant-row" title="Remove">&times;</button></td>
+                  </tr>
+                @endforeach
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="form-group mb-3">
-           <button class="btn btn-success" type="submit">Update</button>
+           <button class="btn btn-primary" type="submit">Update Product</button>
         </div>
       </form>
     </div>
@@ -233,5 +276,23 @@
         if(child_cat_id!=null){
             $('#cat_id').change();
         }
+
+        var variantRowIndex = {{ $product->variants->count() }};
+        $('#addVariantRowBtn').on('click', function () {
+            var idx = variantRowIndex++;
+            $('#variantsTable tbody').append(
+                '<tr>' +
+                '<td><input type="text" name="variants[' + idx + '][sku]" class="form-control form-control-sm" placeholder="SKU-001" required></td>' +
+                '<td><input type="text" name="variants[' + idx + '][label]" class="form-control form-control-sm" placeholder="e.g. Cobalt / M" required></td>' +
+                '<td><input type="number" step="0.01" min="0" name="variants[' + idx + '][price_override]" class="form-control form-control-sm" placeholder="Use base price"></td>' +
+                '<td><input type="number" min="0" name="variants[' + idx + '][stock]" value="10" class="form-control form-control-sm" required></td>' +
+                '<td><select name="variants[' + idx + '][status]" class="form-control form-control-sm"><option value="active">Active</option><option value="inactive">Inactive</option></select></td>' +
+                '<td class="text-center"><button type="button" class="btn btn-danger btn-sm remove-variant-row" title="Remove">&times;</button></td>' +
+                '</tr>'
+            );
+        });
+        $(document).on('click', '.remove-variant-row', function () {
+            $(this).closest('tr').remove();
+        });
 </script>
 @endpush

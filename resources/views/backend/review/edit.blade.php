@@ -1,6 +1,6 @@
 @extends('backend.layouts.master')
 
-@section('title','Review Edit')
+@section('title', config('app.name') . ' | Edit Review')
 
 @section('main-content')
 <div class="card">
@@ -11,7 +11,7 @@
       @method('PATCH')
       <div class="form-group">
         <label for="name">Review By:</label>
-        <input type="text" disabled class="form-control" value="{{$review->user_info->name}}">
+        <input type="text" disabled class="form-control" value="{{ optional($review->user_info)->name ?? 'Deleted User' }}">
       </div>
       <div class="form-group">
         <label for="review">Review</label>
@@ -28,7 +28,7 @@
       <button type="submit" class="btn btn-primary">Update</button>
     </form>
   </div>
-</div><!-- Visit 'codeastro' for more projects -->
+</div>
 @endsection
 
 @push('styles')

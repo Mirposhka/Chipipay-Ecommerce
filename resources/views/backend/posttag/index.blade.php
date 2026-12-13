@@ -8,9 +8,9 @@
             @include('backend.layouts.notification')
          </div>
      </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Post Tag Lists</h6>
-      <a href="{{route('post-tag.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add Post Tag</a>
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+      <h6 class="m-0 font-weight-bold">Journal Tags</h6>
+      <a href="{{route('post-tag.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Tag</a>
     </div>
     <div class="card-body">
       <div class="table-responsive">
@@ -52,7 +52,11 @@
         </table>
         <span style="float:right">{{$postTags->links()}}</span>
         @else
-          <h6 class="text-center">No Post Tag found!!! Please create post tag</h6>
+          <div class="text-center py-5">
+            <h6 class="font-weight-bold mb-1">No journal tags yet</h6>
+            <p class="text-muted small mb-3">Add topic tags so readers can filter journal articles.</p>
+            <a href="{{route('post-tag.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Tag</a>
+          </div>
         @endif
       </div>
     </div>

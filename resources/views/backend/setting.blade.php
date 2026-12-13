@@ -1,9 +1,13 @@
 @extends('backend.layouts.master')
-
+@section('title', config('app.name') . ' | Store Settings')
 @section('main-content')
 
-<div class="card">
-    <h5 class="card-header">Edit Post</h5>
+<div class="container-fluid pb-4">
+  <div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <h5 class="m-0">Storefront &amp; Brand Settings</h5>
+      <a href="{{ route('admin') }}" class="btn btn-outline-neutral btn-sm">&larr; Overview</a>
+    </div>
     <div class="card-body">
     <form method="post" action="{{route('settings.update')}}">
         @csrf 
@@ -29,7 +33,7 @@
           <div class="input-group">
               <span class="input-group-btn">
                   <a id="lfm1" data-input="thumbnail1" data-preview="holder1" class="btn btn-primary text-white">
-                  <i class="fa fa-picture-o"></i> Choose
+                  <i class="fas fa-image mr-1"></i> Choose
                   </a>
               </span>
           <input id="thumbnail1" class="form-control" type="text" name="logo" value="{{$data->logo}}">
@@ -46,7 +50,7 @@
           <div class="input-group">
               <span class="input-group-btn">
                   <a id="lfm" data-input="thumbnail" data-preview="holder" class="btn btn-primary text-white">
-                  <i class="fa fa-picture-o"></i> Choose
+                  <i class="fas fa-image mr-1"></i> Choose
                   </a>
               </span>
           <input id="thumbnail" class="form-control" type="text" name="photo" value="{{$data->photo}}">
@@ -80,13 +84,14 @@
           @enderror
         </div>
 
-        <div class="form-group mb-3">
-           <button class="btn btn-success" type="submit">Update</button>
+        <div class="form-group mb-0 pt-2">
+           <button class="btn btn-primary" type="submit">Save Store Settings</button>
         </div>
       </form>
     </div>
+  </div>
 </div>
-<!-- Visit 'codeastro' for more projects -->
+
 @endsection
 
 @push('styles')

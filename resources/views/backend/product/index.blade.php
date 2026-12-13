@@ -8,9 +8,9 @@
             @include('backend.layouts.notification')
          </div>
      </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Product Lists</h6>
-      <a href="{{route('product.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add Product</a>
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+      <h6 class="m-0 font-weight-bold">Products Catalog</h6>
+      <a href="{{route('product.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Product</a>
     </div>
     <div class="card-body">
       <div class="table-responsive">
@@ -36,56 +36,50 @@
           <tbody>
 
             @foreach($products as $product)
-              @php
-              $sub_cat_info=DB::table('categories')->select('title')->where('id',$product->child_cat_id)->get();
-              // dd($sub_cat_info);
-              $brands=DB::table('brands')->select('title')->where('id',$product->brand_id)->get();
-              @endphp
                 <tr>
                     <td>{{$product->id}}</td>
-                    <td>{{$product->title}}</td>
-                    <td>{{$product->cat_info['title']}}
-                      <sub>
-                          {{$product->sub_cat_info->title ?? ''}}
-                      </sub>
+                    <td class="font-weight-bold">{{$product->title}}</td>
+                    <td>{{ optional($product->cat_info)->title ?? '—' }}
+                      @if(optional($product->sub_cat_info)->title)
+                        <div class="small text-muted">{{ $product->sub_cat_info->title }}</div>
+                      @endif
                     </td>
                     <td>{{(($product->is_featured==1)? 'Yes': 'No')}}</td>
-                    <td>${{$product->price}}</td>
-                    <td>  {{$product->discount}}%</td>
+                    <td class="font-weight-bold">₱{{number_format($product->price, 2)}}</td>
+                    <td>{{$product->discount}}%</td>
                     <td>{{$product->size}}</td>
-                    <td>{{$product->condition}}</td>
-                    <td> {{ucfirst($product->brand->title)}}</td>
+                    <td><span class="text-capitalize">{{$product->condition}}</span></td>
+                    <td>{{ ucfirst(optional($product->brand)->title ?? '—') }}</td>
                     <td>
-                      @if($product->stock>0)
-                      <span class="badge badge-primary">{{$product->stock}}</span>
+                      @if($product->stock > 5)
+                        <span class="badge badge-success">{{$product->stock}}</span>
+                      @elseif($product->stock > 0)
+                        <span class="badge badge-warning">{{$product->stock}} low</span>
                       @else
-                      <span class="badge badge-danger">{{$product->stock}}</span>
+                        <span class="badge badge-danger">Out</span>
                       @endif
                     </td>
                     <td>
                         @if($product->photo)
-                            @php
-                              $photo=explode(',',$product->photo);
-                              // dd($photo);
-                            @endphp
-                            <img src="{{$photo[0]}}" class="img-fluid zoom" style="max-width:80px" alt="{{$product->photo}}">
+                            @php $photo = explode(',', $product->photo); @endphp
+                            <img src="{{$photo[0]}}" class="img-fluid zoom" style="width:48px; height:48px; object-fit:cover; border-radius:8px; border:1px solid var(--border);" alt="{{$product->title}}">
                         @else
-                            <img src="{{asset('backend/img/thumbnail-default.jpg')}}" class="img-fluid" style="max-width:80px" alt="avatar.png">
+                            <img src="{{asset('backend/img/thumbnail-default.jpg')}}" class="img-fluid" style="width:48px; height:48px; object-fit:cover; border-radius:8px;" alt="{{$product->title}}">
                         @endif
                     </td>
                     <td>
                         @if($product->status=='active')
-                            <span class="badge badge-success">{{$product->status}}</span>
+                            <span class="badge badge-success">Active</span>
                         @else
-                            <span class="badge badge-warning">{{$product->status}}</span>
+                            <span class="badge badge-warning">Inactive</span>
                         @endif
                     </td>
                     <td>
-                        <a href="{{route('product.edit',$product->id)}}" class="btn btn-primary btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="edit" data-placement="bottom"><i class="fas fa-edit"></i></a>
-                    <form method="POST" action="{{route('product.destroy',[$product->id])}}">
-                      @csrf
-                      @method('delete')
-                          <button class="btn btn-danger btn-sm dltBtn" data-id={{$product->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
+                        <a href="{{route('product.edit',$product->id)}}" class="btn btn-primary btn-sm mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="Edit" data-placement="bottom"><i class="fas fa-edit"></i></a>
+                        <form method="POST" action="{{route('product.destroy',[$product->id])}}">
+                          @csrf
+                          @method('delete')
+                          <button class="btn btn-danger btn-sm dltBtn" data-id="{{$product->id}}" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
                         </form>
                     </td>
                 </tr>
@@ -94,11 +88,15 @@
         </table>
         <span style="float:right">{{$products->links()}}</span>
         @else
-          <h6 class="text-center">No Products found!!! Please create Product</h6>
+          <div class="text-center py-5">
+            <h6 class="font-weight-bold mb-1">No products in catalog</h6>
+            <p class="text-muted small mb-3">Add your first product with pricing, photos, and stock levels.</p>
+            <a href="{{route('product.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Product</a>
+          </div>
         @endif
       </div>
     </div>
-</div><!-- Visit 'codeastro' for more projects -->
+</div>
 @endsection
 
 @push('styles')
@@ -109,11 +107,12 @@
           display: none;
       }
       .zoom {
-        transition: transform .2s; /* Animation */
+        transition: transform .2s ease;
       }
-
       .zoom:hover {
-        transform: scale(5);
+        transform: scale(1.8);
+        position: relative;
+        z-index: 10;
       }
   </style>
 @endpush

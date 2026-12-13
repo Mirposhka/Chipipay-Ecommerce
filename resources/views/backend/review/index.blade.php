@@ -8,8 +8,9 @@
             @include('backend.layouts.notification')
          </div>
      </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Review Lists</h6>
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+      <h6 class="m-0 font-weight-bold">Product Reviews</h6>
+      <span class="small text-muted">{{ $reviews->total() }} total</span>
     </div>
     <div class="card-body">
       <div class="table-responsive">
@@ -32,7 +33,7 @@
             @foreach($reviews as $review)
                 <tr>
                     <td>{{$review->id}}</td>
-                    <td>{{$review->user_info['name']}}</td>
+                    <td>{{ optional($review->user_info)->name ?? 'Deleted User' }}</td>
                     <td>{{ $review->product ? $review->product->title : 'Product Not Found' }}</td>
                     <td>{{$review->review}}</td>
                     <td>
@@ -68,7 +69,10 @@
         </table>
         <span style="float:right">{{$reviews->links()}}</span>
         @else
-          <h6 class="text-center">No reviews found!!!</h6>
+          <div class="text-center py-5">
+            <h6 class="font-weight-bold mb-1">No product reviews yet</h6>
+            <p class="text-muted small mb-0">Verified customer ratings and feedback will appear here.</p>
+          </div>
         @endif
       </div>
     </div>
