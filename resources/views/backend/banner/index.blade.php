@@ -1,5 +1,5 @@
 @extends('backend.layouts.master')
-@section('title','Ecommerce Laravel || Banner Page')
+@section('title', config('app.name') . ' | Banners')
 @section('main-content')
  <!-- DataTales Example -->
  <div class="card shadow mb-4">
@@ -8,9 +8,9 @@
             @include('backend.layouts.notification')
          </div>
      </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Banners List</h6>
-      <a href="{{route('banner.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add Banner</a>
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+      <h6 class="m-0 font-weight-bold">Hero Banners</h6>
+      <a href="{{route('banner.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Banner</a>
     </div>
     <div class="card-body">
       <div class="table-responsive">
@@ -57,7 +57,7 @@
                     {{-- Delete Modal --}}
                     {{-- <div class="modal fade" id="delModal{{$user->id}}" tabindex="-1" role="dialog" aria-labelledby="#delModal{{$user->id}}Label" aria-hidden="true">
                         <div class="modal-dialog" role="document">
-                          <div class="modal-content"><!-- Visit 'codeastro' for more projects -->
+                          <div class="modal-content">
                             <div class="modal-header">
                               <h5 class="modal-title" id="#delModal{{$user->id}}Label">Delete user</h5>
                               <button type="button" class="close" data-dismiss="modal" aria-label="Close">
@@ -80,7 +80,11 @@
         </table>
         <span style="float:right">{{$banners->links()}}</span>
         @else
-          <h6 class="text-center">No banners found!!! Please create banner</h6>
+          <div class="text-center py-5">
+            <h6 class="font-weight-bold mb-1">No hero banners yet</h6>
+            <p class="text-muted small mb-3">Publish a hero banner to showcase featured collections on the storefront.</p>
+            <a href="{{route('banner.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Banner</a>
+          </div>
         @endif
       </div>
     </div>

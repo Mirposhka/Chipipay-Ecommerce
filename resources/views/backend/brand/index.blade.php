@@ -1,5 +1,5 @@
 @extends('backend.layouts.master')
-@section('title','Ecommerce Laravel || Brand Page')
+@section('title', config('app.name') . ' | Brands')
 @section('main-content')
  <!-- DataTales Example -->
  <div class="card shadow mb-4">
@@ -8,9 +8,9 @@
             @include('backend.layouts.notification')
          </div>
      </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Brand List</h6>
-      <a href="{{route('brand.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add Brand</a>
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+      <h6 class="m-0 font-weight-bold">Brands</h6>
+      <a href="{{route('brand.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Brand</a>
     </div>
     <div class="card-body">
       <div class="table-responsive">
@@ -72,7 +72,11 @@
         </table>
         <span style="float:right">{{$brands->links()}}</span>
         @else
-          <h6 class="text-center">No brands found!!! Please create brand</h6>
+          <div class="text-center py-5">
+            <h6 class="font-weight-bold mb-1">No brands yet</h6>
+            <p class="text-muted small mb-3">Add partner or studio brands to tag products across your store.</p>
+            <a href="{{route('brand.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Brand</a>
+          </div>
         @endif
       </div>
     </div>

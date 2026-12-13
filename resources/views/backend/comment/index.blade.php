@@ -1,5 +1,5 @@
 @extends('backend.layouts.master')
-@section('title','Ecommerce Laravel || Comment Page')
+@section('title', config('app.name') . ' | Comments')
 @section('main-content')
  <!-- DataTales Example -->
  <div class="card shadow mb-4">
@@ -8,8 +8,9 @@
             @include('backend.layouts.notification')
          </div>
      </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Comment Lists</h6>
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+      <h6 class="m-0 font-weight-bold">Journal Comments</h6>
+      <span class="small text-muted">{{ $comments->total() }} total</span>
     </div>
     <div class="card-body">
       <div class="table-responsive">
@@ -30,8 +31,8 @@
             @foreach($comments as $comment)
                 <tr>
                     <td>{{$comment->id}}</td>
-                    <td>{{$comment->user_info['name']}}</td>
-                    <td>{{$comment->post->title}}</td>
+                    <td>{{ optional($comment->user_info)->name ?? 'Deleted User' }}</td>
+                    <td>{{ optional($comment->post)->title ?? '—' }}</td>
                     <td>{{$comment->comment}}</td>
                     <td>{{$comment->created_at->format('M d D, Y g: i a')}}</td>
                     <td>
@@ -55,7 +56,10 @@
         </table>
         <span style="float:right">{{$comments->links()}}</span>
         @else
-          <h6 class="text-center">No post comments found!!!</h6>
+          <div class="text-center py-5">
+            <h6 class="font-weight-bold mb-1">No journal comments yet</h6>
+            <p class="text-muted small mb-0">Reader comments posted on journal articles will appear here.</p>
+          </div>
         @endif
       </div>
     </div>
