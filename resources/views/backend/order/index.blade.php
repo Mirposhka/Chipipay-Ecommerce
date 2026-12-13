@@ -8,8 +8,9 @@
             @include('backend.layouts.notification')
          </div>
      </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Order Lists</h6>
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+      <h6 class="m-0 font-weight-bold">Customer Orders</h6>
+      <span class="small text-muted">{{ $orders->total() }} total</span>
     </div>
     <div class="card-body">
       <div class="table-responsive">
@@ -19,10 +20,10 @@
             <tr>
               <th>#</th>
               <th>Order No.</th>
-              <th>Name</th>
-              <th>Email</th>
+              <th>Customer</th>
+              <th>Payment</th>
               <th>Qty.</th>
-              <th>Charge</th>
+              <th>Shipping</th>
               <th>Total</th>
               <th>Status</th>
               <th>Action</th>
@@ -32,39 +33,52 @@
             @foreach($orders as $order)
                 <tr>
                     <td>{{$order->id}}</td>
-                    <td>{{$order->order_number}}</td>
-                    <td>{{$order->first_name}} {{$order->last_name}}</td>
-                    <td>{{$order->email}}</td>
+                    <td class="font-weight-bold">{{$order->order_number}}</td>
+                    <td>
+                      <div class="font-weight-bold">{{$order->first_name}} {{$order->last_name}}</div>
+                      <div class="small text-muted">{{$order->email}}</div>
+                    </td>
+                    <td>
+                      <span class="text-uppercase small font-weight-bold">{{$order->payment_method}}</span>
+                      @if(strtolower($order->payment_status) === 'paid')
+                        <span class="badge badge-success ml-1">Paid</span>
+                      @else
+                        <span class="badge badge-warning ml-1">Unpaid</span>
+                      @endif
+                    </td>
                     <td>{{$order->quantity}}</td>
-                    <td>${{number_format((float) optional($order->shipping)->price, 2)}}</td>
-                    <td>${{number_format($order->total_amount, 2)}}</td>
+                    <td>₱{{number_format((float) optional($order->shipping)->price, 2)}}</td>
+                    <td class="font-weight-bold">₱{{number_format($order->total_amount, 2)}}</td>
                     <td>
                         @if($order->status=='new')
-                          <span class="badge badge-primary">NEW</span>
+                          <span class="badge badge-primary">New</span>
                         @elseif($order->status=='process')
                           <span class="badge badge-warning">Processing</span>
                         @elseif($order->status=='delivered')
                           <span class="badge badge-success">Delivered</span>
                         @else
-                          <span class="badge badge-danger">{{$order->status}}</span>
+                          <span class="badge badge-danger">Cancelled</span>
                         @endif
                     </td>
                     <td>
-                        <a href="{{route('order.show',$order->id)}}" class="btn btn-warning btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="view" data-placement="bottom"><i class="fas fa-eye"></i></a>
-                        <a href="{{route('order.edit',$order->id)}}" class="btn btn-primary btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="edit" data-placement="bottom"><i class="fas fa-edit"></i></a>
+                        <a href="{{route('order.show',$order->id)}}" class="btn btn-warning btn-sm mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="View details" data-placement="bottom"><i class="fas fa-eye"></i></a>
+                        <a href="{{route('order.edit',$order->id)}}" class="btn btn-primary btn-sm mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="Update status" data-placement="bottom"><i class="fas fa-edit"></i></a>
                         <form method="POST" action="{{route('order.destroy',[$order->id])}}">
                           @csrf 
                           @method('delete')
-                              <button class="btn btn-danger btn-sm dltBtn" data-id={{$order->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
+                          <button class="btn btn-danger btn-sm dltBtn" data-id="{{$order->id}}" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
                         </form>
                     </td>
                 </tr>  
             @endforeach
           </tbody>
         </table>
-        <span style="float:right">{{$orders->links()}}</span>
+        <div class="mt-3 d-flex justify-content-end">{{$orders->links()}}</div>
         @else
-          <h6 class="text-center">No orders found!!! Please order some products</h6>
+          <div class="text-center py-5">
+            <h6 class="font-weight-bold mb-1">No orders yet</h6>
+            <p class="text-muted small mb-0">Customer orders placed at checkout will appear here.</p>
+          </div>
         @endif
       </div>
     </div>

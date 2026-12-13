@@ -1,21 +1,20 @@
 @php $unreadMessages = Helper::messageList(); $unreadCount = $unreadMessages->count(); @endphp
 <div id="messages">
-    <a class="nav-link dropdown-toggle" href="#" id="messagesDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+    <a class="nav-link dropdown-toggle" href="#" id="messagesDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Messages">
         <i class="fas fa-envelope fa-fw"></i>
-        <!-- Counter - Messages -->
-        @if($unreadCount > 5)
-            <span data-count="5" class="badge badge-danger badge-counter">5+</span>
-        @else
-            <span data-count="{{$unreadCount}}" class="badge badge-danger badge-counter">{{$unreadCount}}</span>
+        @if($unreadCount > 0)
+            @if($unreadCount > 5)
+                <span data-count="5" class="badge badge-danger badge-counter count">5+</span>
+            @else
+                <span data-count="{{$unreadCount}}" class="badge badge-danger badge-counter count">{{$unreadCount}}</span>
+            @endif
         @endif
     </a>
     <!-- Dropdown - Messages -->
     <div class="dropdown-list dropdown-menu dropdown-menu-right shadow animated--grow-in" aria-labelledby="messagesDropdown">
-        <h6 class="dropdown-header">
-        Message Center
-        </h6>
+        <h6 class="dropdown-header">Message Center</h6>
         <div id="message-items">
-            @foreach($unreadMessages->take(5) as $message)
+            @forelse($unreadMessages->take(5) as $message)
                 <a class="dropdown-item d-flex align-items-center" href="{{route('message.show',$message->id)}}">
                     <div class="dropdown-list-image mr-3">
                         @if($message->photo)
@@ -29,19 +28,11 @@
                         <div class="small text-gray-500">{{$message->name}} · {{$message->created_at->diffForHumans()}}</div>
                     </div>
                 </a>
-            @endforeach
-            {{-- <a class="dropdown-item d-flex align-items-center" href="#">
-            <div class="dropdown-list-image mr-3">
-                <img class="rounded-circle" src="https://source.unsplash.com/Mv9hjnEUHR4/60x60" alt="">
-                <div class="status-indicator bg-success"></div>
-            </div>
-            <div>
-                <div class="text-truncate">Am I a good boy? The reason I ask is because someone told me that people say this to all dogs, even if they aren't good...</div>
-                <div class="small text-gray-500">Chicken the Dog · 2w</div>
-            </div>
-            </a> --}}
+            @empty
+                <div class="px-3 py-4 text-center small text-muted">No unread customer inquiries.</div>
+            @endforelse
         </div>
-        <a class="dropdown-item text-center small text-gray-500" href="{{route('message.index')}}">Read More Messages</a>
+        <a class="dropdown-item text-center small font-weight-bold" style="color: var(--brand);" href="{{route('message.index')}}">Open All Messages</a>
     </div>
 </div>
 

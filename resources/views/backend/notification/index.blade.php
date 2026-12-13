@@ -1,5 +1,5 @@
 @extends('backend.layouts.master')
-@section('title','Ecommerce Laravel || All Notifications')
+@section('title', config('app.name') . ' | Notifications')
 @section('main-content')
 <div class="card">
     <div class="row">
@@ -7,40 +7,54 @@
            @include('backend.layouts.notification')
         </div>
     </div>
-  <h5 class="card-header">Notifications</h5>
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <h6 class="m-0">System Notifications</h6>
+    <span class="small text-muted">{{ count(Auth::user()->Notifications) }} total</span>
+  </div>
   <div class="card-body">
     @if(count(Auth::user()->Notifications)>0)
-    <table class="table  table-hover admin-table" id="notification-dataTable">
-      <thead>
-        <tr>
-          <th scope="col">#</th>
-          <th scope="col">Time</th>
-          <th scope="col">Title</th>
-          <th scope="col">Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        @foreach ( Auth::user()->Notifications as $notification)
-
-        <tr class="@if($notification->unread()) bg-light border-left-light @else border-left-success @endif">
-          <td scope="row">{{$loop->index +1}}</td>
-          <td>{{$notification->created_at->format('F d, Y h:i A')}}</td>
-          <td>{{$notification->data['title']}}</td>
-          <td>
-            <a href="{{route('admin.notification', $notification->id) }}" class="btn btn-primary btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="view" data-placement="bottom"><i class="fas fa-eye"></i></a>
-            <form method="POST" action="{{ route('notification.delete', $notification->id) }}">
-              @csrf
-              @method('delete')
-                  <button class="btn btn-danger btn-sm dltBtn" data-id={{$notification->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
-            </form>
-          </td>
-        </tr>
-
-        @endforeach
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="table table-hover admin-table" id="notification-dataTable">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Received</th>
+            <th scope="col">Event</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach ( Auth::user()->Notifications as $notification)
+          <tr>
+            <td scope="row">{{$loop->index +1}}</td>
+            <td class="small text-muted">{{$notification->created_at->format('M d, Y · h:i A')}}</td>
+            <td class="{{ $notification->unread() ? 'font-weight-bold' : '' }}">
+              {{$notification->data['title'] ?? 'Notification'}}
+              @if($notification->unread())
+                <span class="badge badge-primary ml-1">New</span>
+              @endif
+            </td>
+            <td>
+              <a href="{{route('admin.notification', $notification->id) }}" class="btn btn-primary btn-sm mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="Open" data-placement="bottom"><i class="fas fa-eye"></i></a>
+              <form method="POST" action="{{ route('notification.delete', $notification->id) }}">
+                @csrf
+                @method('delete')
+                <button class="btn btn-danger btn-sm dltBtn" data-id="{{$notification->id}}" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
+              </form>
+            </td>
+          </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
     @else
-      <h2>Notifications Empty!</h2>
+      <div class="text-center py-5">
+        <div class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center" style="width: 46px; height: 46px; border-radius: 13px; background: var(--surface); border: 1px solid var(--border); color: var(--muted);">
+          <i class="fas fa-bell"></i>
+        </div>
+        <h6 class="font-weight-bold mb-1">All caught up</h6>
+        <p class="text-muted small mb-0">Order alerts and store activity notifications will appear here.</p>
+      </div>
     @endif
   </div>
 </div>
