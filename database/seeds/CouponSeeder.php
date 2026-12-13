@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class CouponSeeder extends Seeder
 {
@@ -11,21 +12,27 @@ class CouponSeeder extends Seeder
      */
     public function run()
     {
-        $data=array(
+        $now = now();
+
+        $data = array(
             array(
-                'code'=>'abc123',
-                'type'=>'fixed',
-                'value'=>'300',
-                'status'=>'active'
+                'code' => 'WELCOME10',
+                'type' => 'percent',
+                'value' => '10',
+                'status' => 'active',
+                'created_at' => $now,
+                'updated_at' => $now,
             ),
             array(
-                'code'=>'111111',
-                'type'=>'percent',
-                'value'=>'10',
-                'status'=>'active'
+                'code' => 'SAVE5',
+                'type' => 'fixed',
+                'value' => '5',
+                'status' => 'active',
+                'created_at' => $now,
+                'updated_at' => $now,
             ),
         );
 
-        DB::table('coupons')->insert($data);
+        DB::table('coupons')->insertOrIgnore($data);
     }
 }
