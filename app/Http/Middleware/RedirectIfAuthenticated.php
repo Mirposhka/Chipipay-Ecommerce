@@ -19,7 +19,8 @@ class RedirectIfAuthenticated
     public function handle($request, Closure $next, $guard = null)
     {
         if (Auth::guard($guard)->check()) {
-            return redirect(RouteServiceProvider::HOME);
+            $role = optional(Auth::guard($guard)->user())->role;
+            return redirect()->route($role === 'admin' ? 'admin' : 'user');
         }
 
         return $next($request);

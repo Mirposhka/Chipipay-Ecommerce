@@ -6,5 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Notification extends Model
 {
-    protected $fillable=['data','type','notifiable','read_at'];
+    protected $keyType = 'string';
+    public $incrementing = false;
+    protected $fillable = ['data', 'type', 'notifiable', 'read_at'];
 }

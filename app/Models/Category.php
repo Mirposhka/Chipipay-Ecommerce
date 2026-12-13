@@ -16,7 +16,7 @@ class Category extends Model
     }
 
     public static function shiftChild($cat_id){
-        return Category::whereIn('id',$cat_id)->update(['is_parent'=>1]);
+        return Category::whereIn('id',$cat_id)->update(['is_parent'=>1, 'parent_id'=>null]);
     }
     public static function getChildByParentID($id){
         return Category::where('parent_id',$id)->orderBy('id','ASC')->pluck('title','id');
