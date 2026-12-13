@@ -36,7 +36,7 @@
         <div class="input-group">
             <span class="input-group-btn">
                 <a id="lfm" data-input="thumbnail" data-preview="holder" class="btn btn-primary">
-                <i class="fa fa-picture-o"></i> Choose
+                <i class="fas fa-image mr-1"></i> Choose
                 </a>
             </span>
             <input id="thumbnail" class="form-control" type="text" name="photo" value="{{old('photo')}}">
@@ -46,16 +46,11 @@
           <span class="text-danger">{{$message}}</span>
           @enderror
         </div>
-        @php 
-        $roles=DB::table('users')->select('role')->get();
-        @endphp
         <div class="form-group">
             <label for="role" class="col-form-label">Role</label>
-            <select name="role" class="form-control">
-                <option value="">-----Select Role-----</option>
-                @foreach($roles as $role)
-                    <option value="{{$role->role}}">{{$role->role}}</option>
-                @endforeach
+            <select name="role" class="form-control" required>
+                <option value="user" {{ old('role', 'user') === 'user' ? 'selected' : '' }}>Customer (User)</option>
+                <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>Admin</option>
             </select>
           @error('role')
           <span class="text-danger">{{$message}}</span>
