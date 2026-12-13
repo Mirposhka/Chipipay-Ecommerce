@@ -20,12 +20,29 @@ class HomeController extends Controller
 
     public function index()
     {
+        $userId = auth()->id();
+
         $orders = Order::with('shipping')
-            ->where('user_id', auth()->id())
+            ->where('user_id', $userId)
             ->orderBy('id', 'DESC')
             ->paginate(10);
 
-        return view('user.index')->with('orders', $orders);
+        $orderCounts = Order::select('status', DB::raw('COUNT(*) as total'))
+            ->where('user_id', $userId)
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $accountStats = [
+            'total_orders' => (int) $orderCounts->sum(),
+            'active_orders' => (int) (($orderCounts['new'] ?? 0) + ($orderCounts['process'] ?? 0)),
+            'delivered_orders' => (int) ($orderCounts['delivered'] ?? 0),
+            'total_spent' => (float) Order::where('user_id', $userId)->where('status', '!=', 'cancel')->sum('total_amount'),
+            'reviews_count' => (int) ProductReview::where('user_id', $userId)->count(),
+        ];
+
+        return view('user.index')
+            ->with('orders', $orders)
+            ->with('accountStats', $accountStats);
     }
 
     public function profile()
@@ -66,41 +83,49 @@ class HomeController extends Controller
 
     public function userOrderDelete($id)
     {
-        $order = Order::with('cart.product')
-            ->where('user_id', auth()->id())
-            ->find($id);
+        $errorMsg = null;
 
-        if (!$order) {
-            request()->session()->flash('error', 'Order not found.');
-            return redirect()->back();
-        }
+        $status = DB::transaction(function () use ($id, &$errorMsg) {
+            $order = Order::with(['cart.product', 'cart.variant'])
+                ->where('user_id', auth()->id())
+                ->lockForUpdate()
+                ->find($id);
 
-        if (in_array($order->status, ['process', 'delivered', 'cancel'], true)) {
-            return redirect()->back()->with('error', 'You cannot delete an order that is already in progress, delivered, or cancelled.');
-        }
-
-        $status = DB::transaction(function () use ($order) {
-            foreach ($order->cart as $cartItem) {
-                if ($cartItem->product) {
-                    $cartItem->product->increment('stock', $cartItem->quantity);
-                }
+            if (!$order) {
+                $errorMsg = 'Order not found.';
+                return false;
             }
+
+            if (in_array($order->status, ['process', 'delivered', 'cancel'], true)) {
+                $errorMsg = 'You cannot delete an order that is already in progress, delivered, or cancelled.';
+                return false;
+            }
+
+            if (strtolower((string) $order->payment_status) === 'paid') {
+                $errorMsg = 'Paid orders cannot be deleted directly. Please contact support for cancellation and refund.';
+                return false;
+            }
+
+            $order->restoreReservedStock();
             $order->cart()->delete();
             return $order->delete();
         });
 
-        if ($status) {
-            request()->session()->flash('success', 'Order deleted successfully.');
-        } else {
-            request()->session()->flash('error', 'Order could not be deleted.');
+        if ($errorMsg) {
+            return redirect()->back()->with('error', $errorMsg);
         }
+
+        request()->session()->flash(
+            $status ? 'success' : 'error',
+            $status ? 'Order cancelled and deleted.' : 'Order could not be deleted.'
+        );
 
         return redirect()->route('user.order.index');
     }
 
     public function orderShow($id)
     {
-        $order = Order::with(['shipping', 'cart_info.product'])
+        $order = Order::with(['shipping', 'cart_info.product', 'items.product', 'statusHistories.actor'])
             ->where('user_id', auth()->id())
             ->findOrFail($id);
 
