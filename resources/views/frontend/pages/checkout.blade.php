@@ -3,542 +3,241 @@
 @section('title', config('app.name') . ' | Checkout')
 
 @section('main-content')
-
-    <!-- Breadcrumbs -->
     <div class="breadcrumbs">
         <div class="container">
-            <div class="row">
-                <div class="col-12">
-                    <div class="bread-inner">
-                        <ul class="bread-list">
-                            <li><a href="{{route('home')}}">Home<i class="ti-arrow-right"></i></a></li>
-                            <li class="active"><a href="javascript:void(0)">Checkout</a></li>
-                        </ul>
-                    </div>
-                </div>
+            <div class="bread-inner">
+                <ul class="bread-list">
+                    <li><a href="{{ route('home') }}">Home<i class="ti-arrow-right"></i></a></li>
+                    <li><a href="{{ route('cart') }}">Shopping Bag<i class="ti-arrow-right"></i></a></li>
+                    <li class="active">Checkout</li>
+                </ul>
             </div>
         </div>
     </div>
-    <!-- End Breadcrumbs -->
-            
-    <!-- Start Checkout -->
+
+    @php
+        $countries = [
+            'PH' => 'Philippines',
+            'US' => 'United States',
+            'SG' => 'Singapore',
+            'MY' => 'Malaysia',
+            'JP' => 'Japan',
+            'KR' => 'South Korea',
+            'AU' => 'Australia',
+            'CA' => 'Canada',
+            'GB' => 'United Kingdom',
+            'HK' => 'Hong Kong',
+            'TW' => 'Taiwan',
+            'TH' => 'Thailand',
+            'VN' => 'Vietnam',
+            'ID' => 'Indonesia',
+            'AE' => 'United Arab Emirates',
+            'DE' => 'Germany',
+            'FR' => 'France',
+            'NZ' => 'New Zealand',
+        ];
+        $selectedCountry = old('country', 'PH');
+        $checkoutItems = Helper::getAllProductFromCart();
+        $shippings = Helper::shipping();
+        $subtotal = Helper::totalCartPrice();
+        $couponDiscount = Helper::couponDiscount($subtotal);
+        $totalAmount = max(0, $subtotal - $couponDiscount);
+        $nameParts = auth()->check() ? explode(' ', trim((string) auth()->user()->name), 2) : [];
+    @endphp
+
     <section class="shop checkout section">
         <div class="container">
-                <form class="form" id="checkoutForm" method="POST" action="{{route('cart.order')}}">
-                    @csrf
-                    <div class="row"> 
+            <div class="checkout-steps" aria-label="Checkout progress">
+                <a href="{{ route('cart') }}" class="checkout-step is-done"><span class="checkout-step-num"><i class="fa fa-check"></i></span> Shopping Bag</a>
+                <span class="checkout-step-sep"></span>
+                <span class="checkout-step is-current"><span class="checkout-step-num">2</span> Shipping &amp; Payment</span>
+                <span class="checkout-step-sep"></span>
+                <span class="checkout-step"><span class="checkout-step-num">3</span> Confirmation</span>
+            </div>
 
-                        <div class="col-lg-8 col-12">
-                            <div class="checkout-form">
-                                <h2>Shipping &amp; Billing Details</h2>
-                                <p>Enter your delivery details to place your order.</p>
-                                <!-- Form -->
-                                <div class="row">
-                                    <div class="col-lg-6 col-md-6 col-12">
-                                        <div class="form-group">
-                                            <label for="first_name">First Name<span>*</span></label>
-                                            <input id="first_name" type="text" name="first_name" value="{{old('first_name')}}" required>
-                                            @error('first_name')
-                                                <span class='text-danger'>{{$message}}</span>
-                                            @enderror
-                                        </div>
+            <form class="form" id="checkoutForm" method="POST" action="{{ route('cart.order') }}">
+                @csrf
+                <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey ?? session('checkout_idempotency_key') ?? \Illuminate\Support\Str::uuid() }}">
+                <div class="row">
+                    <div class="col-lg-8 col-12 mb-4 mb-lg-0">
+                        <div class="checkout-form">
+                            <h2>Delivery Address</h2>
+                            <p class="text-muted mb-4">Enter where you would like your order delivered.</p>
+                            <div class="row">
+                                <div class="col-md-6 col-12">
+                                    <div class="form-group">
+                                        <label for="first_name">First Name<span>*</span></label>
+                                        <input id="first_name" type="text" name="first_name" value="{{ old('first_name', $nameParts[0] ?? '') }}" required>
+                                        @error('first_name')<span class="text-danger small">{{ $message }}</span>@enderror
                                     </div>
-                                    <div class="col-lg-6 col-md-6 col-12">
-                                        <div class="form-group">
-                                            <label for="last_name">Last Name<span>*</span></label>
-                                            <input id="last_name" type="text" name="last_name" value="{{old('last_name')}}" required>
-                                            @error('last_name')
-                                                <span class='text-danger'>{{$message}}</span>
-                                            @enderror
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-12">
-                                        <div class="form-group">
-                                            <label for="email">Email Address<span>*</span></label>
-                                            <input id="email" type="email" name="email" value="{{old('email', optional(auth()->user())->email)}}" required>
-                                            @error('email')
-                                                <span class='text-danger'>{{$message}}</span>
-                                            @enderror
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-12">
-                                        <div class="form-group">
-                                            <label for="phone">Phone Number <span>*</span></label>
-                                            <input id="phone" type="tel" name="phone" required value="{{old('phone')}}">
-                                            @error('phone')
-                                                <span class='text-danger'>{{$message}}</span>
-                                            @enderror
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-12">
-                                        <div class="form-group">
-                                            <label>Country<span>*</span></label>
-                                            <select name="country" id="country" required>
-                                                <option value="AF">Afghanistan</option>
-                                                <option value="AX">Åland Islands</option>
-                                                <option value="AL">Albania</option>
-                                                <option value="DZ">Algeria</option>
-                                                <option value="AS">American Samoa</option>
-                                                <option value="AD">Andorra</option>
-                                                <option value="AO">Angola</option>
-                                                <option value="AI">Anguilla</option>
-                                                <option value="AQ">Antarctica</option>
-                                                <option value="AG">Antigua and Barbuda</option>
-                                                <option value="AR">Argentina</option>
-                                                <option value="AM">Armenia</option>
-                                                <option value="AW">Aruba</option>
-                                                <option value="AU">Australia</option>
-                                                <option value="AT">Austria</option>
-                                                <option value="AZ">Azerbaijan</option>
-                                                <option value="BS">Bahamas</option>
-                                                <option value="BH">Bahrain</option>
-                                                <option value="BD">Bangladesh</option>
-                                                <option value="BB">Barbados</option>
-                                                <option value="BY">Belarus</option>
-                                                <option value="BE">Belgium</option>
-                                                <option value="BZ">Belize</option>
-                                                <option value="BJ">Benin</option>
-                                                <option value="BM">Bermuda</option>
-                                                <option value="BT">Bhutan</option>
-                                                <option value="BO">Bolivia</option>
-                                                <option value="BA">Bosnia and Herzegovina</option>
-                                                <option value="BW">Botswana</option>
-                                                <option value="BV">Bouvet Island</option>
-                                                <option value="BR">Brazil</option>
-                                                <option value="IO">British Indian Ocean Territory</option>
-                                                <option value="VG">British Virgin Islands</option>
-                                                <option value="BN">Brunei</option>
-                                                <option value="BG">Bulgaria</option>
-                                                <option value="BF">Burkina Faso</option>
-                                                <option value="BI">Burundi</option>
-                                                <option value="KH">Cambodia</option>
-                                                <option value="CM">Cameroon</option>
-                                                <option value="CA">Canada</option>
-                                                <option value="CV">Cape Verde</option>
-                                                <option value="KY">Cayman Islands</option>
-                                                <option value="CF">Central African Republic</option>
-                                                <option value="TD">Chad</option>
-                                                <option value="CL">Chile</option>
-                                                <option value="CN">China</option>
-                                                <option value="CX">Christmas Island</option>
-                                                <option value="CC">Cocos [Keeling] Islands</option>
-                                                <option value="CO">Colombia</option>
-                                                <option value="KM">Comoros</option>
-                                                <option value="CG">Congo - Brazzaville</option>
-                                                <option value="CD">Congo - Kinshasa</option>
-                                                <option value="CK">Cook Islands</option>
-                                                <option value="CR">Costa Rica</option>
-                                                <option value="CI">Côte d’Ivoire</option>
-                                                <option value="HR">Croatia</option>
-                                                <option value="CU">Cuba</option>
-                                                <option value="CY">Cyprus</option>
-                                                <option value="CZ">Czech Republic</option>
-                                                <option value="DK">Denmark</option>
-                                                <option value="DJ">Djibouti</option>
-                                                <option value="DM">Dominica</option>
-                                                <option value="DO">Dominican Republic</option>
-                                                <option value="EC">Ecuador</option>
-                                                <option value="EG">Egypt</option>
-                                                <option value="SV">El Salvador</option>
-                                                <option value="GQ">Equatorial Guinea</option>
-                                                <option value="ER">Eritrea</option>
-                                                <option value="EE">Estonia</option>
-                                                <option value="ET">Ethiopia</option>
-                                                <option value="FK">Falkland Islands</option>
-                                                <option value="FO">Faroe Islands</option>
-                                                <option value="FJ">Fiji</option>
-                                                <option value="FI">Finland</option>
-                                                <option value="FR">France</option>
-                                                <option value="GF">French Guiana</option>
-                                                <option value="PF">French Polynesia</option>
-                                                <option value="TF">French Southern Territories</option>
-                                                <option value="GA">Gabon</option>
-                                                <option value="GM">Gambia</option>
-                                                <option value="GE">Georgia</option>
-                                                <option value="DE">Germany</option>
-                                                <option value="GH">Ghana</option>
-                                                <option value="GI">Gibraltar</option>
-                                                <option value="GR">Greece</option>
-                                                <option value="GL">Greenland</option>
-                                                <option value="GD">Grenada</option>
-                                                <option value="GP">Guadeloupe</option>
-                                                <option value="GU">Guam</option>
-                                                <option value="GT">Guatemala</option>
-                                                <option value="GG">Guernsey</option>
-                                                <option value="GN">Guinea</option>
-                                                <option value="GW">Guinea-Bissau</option>
-                                                <option value="GY">Guyana</option>
-                                                <option value="HT">Haiti</option>
-                                                <option value="HM">Heard Island and McDonald Islands</option>
-                                                <option value="HN">Honduras</option>
-                                                <option value="HK">Hong Kong SAR China</option>
-                                                <option value="HU">Hungary</option>
-                                                <option value="IS">Iceland</option>
-                                                <option value="IN">India</option>
-                                                <option value="ID">Indonesia</option>
-                                                <option value="IR">Iran</option>
-                                                <option value="IQ">Iraq</option>
-                                                <option value="IE">Ireland</option>
-                                                <option value="IM">Isle of Man</option>
-                                                <option value="IL">Israel</option>
-                                                <option value="IT">Italy</option>
-                                                <option value="JM">Jamaica</option>
-                                                <option value="JP">Japan</option>
-                                                <option value="JE">Jersey</option>
-                                                <option value="JO">Jordan</option>
-                                                <option value="KZ">Kazakhstan</option>
-                                                <option value="KE">Kenya</option>
-                                                <option value="KI">Kiribati</option>
-                                                <option value="KW">Kuwait</option>
-                                                <option value="KG">Kyrgyzstan</option>
-                                                <option value="LA">Laos</option>
-                                                <option value="LV">Latvia</option>
-                                                <option value="LB">Lebanon</option>
-                                                <option value="LS">Lesotho</option>
-                                                <option value="LR">Liberia</option>
-                                                <option value="LY">Libya</option>
-                                                <option value="LI">Liechtenstein</option>
-                                                <option value="LT">Lithuania</option>
-                                                <option value="LU">Luxembourg</option>
-                                                <option value="MO">Macau SAR China</option>
-                                                <option value="MK">Macedonia</option>
-                                                <option value="MG">Madagascar</option>
-                                                <option value="MW">Malawi</option>
-                                                <option value="MY">Malaysia</option>
-                                                <option value="MV">Maldives</option>
-                                                <option value="ML">Mali</option>
-                                                <option value="MT">Malta</option>
-                                                <option value="MH">Marshall Islands</option>
-                                                <option value="MQ">Martinique</option>
-                                                <option value="MR">Mauritania</option>
-                                                <option value="MU">Mauritius</option>
-                                                <option value="YT">Mayotte</option>
-                                                <option value="MX">Mexico</option>
-                                                <option value="FM">Micronesia</option>
-                                                <option value="MD">Moldova</option>
-                                                <option value="MC">Monaco</option>
-                                                <option value="MN">Mongolia</option>
-                                                <option value="ME">Montenegro</option>
-                                                <option value="MS">Montserrat</option>
-                                                <option value="MA">Morocco</option>
-                                                <option value="MZ">Mozambique</option>
-                                                <option value="MM">Myanmar [Burma]</option>
-                                                <option value="NA">Namibia</option>
-                                                <option value="NR">Nauru</option>
-                                                <option value="NP">Nepal</option>
-                                                <option value="NL">Netherlands</option>
-                                                <option value="AN">Netherlands Antilles</option>
-                                                <option value="NC">New Caledonia</option>
-                                                <option value="NZ">New Zealand</option>
-                                                <option value="NI">Nicaragua</option>
-                                                <option value="NE">Niger</option>
-                                                <option value="NG">Nigeria</option>
-                                                <option value="NU">Niue</option>
-                                                <option value="NF">Norfolk Island</option>
-                                                <option value="MP">Northern Mariana Islands</option>
-                                                <option value="KP">North Korea</option>
-                                                <option value="NO">Norway</option>
-                                                <option value="OM">Oman</option>
-                                                <option value="PK">Pakistan</option>
-                                                <option value="PW">Palau</option>
-                                                <option value="PS">Palestinian Territories</option>
-                                                <option value="PA">Panama</option>
-                                                <option value="PG">Papua New Guinea</option>
-                                                <option value="PY">Paraguay</option>
-                                                <option value="PE">Peru</option>
-                                                <option value="PH">Philippines</option>
-                                                <option value="PN">Pitcairn Islands</option>
-                                                <option value="PL">Poland</option>
-                                                <option value="PT">Portugal</option>
-                                                <option value="PR">Puerto Rico</option>
-                                                <option value="QA">Qatar</option>
-                                                <option value="RE">Réunion</option>
-                                                <option value="RO">Romania</option>
-                                                <option value="RU">Russia</option>
-                                                <option value="RW">Rwanda</option>
-                                                <option value="BL">Saint Barthélemy</option>
-                                                <option value="SH">Saint Helena</option>
-                                                <option value="KN">Saint Kitts and Nevis</option>
-                                                <option value="LC">Saint Lucia</option>
-                                                <option value="MF">Saint Martin</option>
-                                                <option value="PM">Saint Pierre and Miquelon</option>
-                                                <option value="VC">Saint Vincent and the Grenadines</option>
-                                                <option value="WS">Samoa</option>
-                                                <option value="SM">San Marino</option>
-                                                <option value="ST">São Tomé and Príncipe</option>
-                                                <option value="SA">Saudi Arabia</option>
-                                                <option value="SN">Senegal</option>
-                                                <option value="RS">Serbia</option>
-                                                <option value="SC">Seychelles</option>
-                                                <option value="SL">Sierra Leone</option>
-                                                <option value="SG">Singapore</option>
-                                                <option value="SK">Slovakia</option>
-                                                <option value="SI">Slovenia</option>
-                                                <option value="SB">Solomon Islands</option>
-                                                <option value="SO">Somalia</option>
-                                                <option value="ZA">South Africa</option>
-                                                <option value="GS">South Georgia</option>
-                                                <option value="KR">South Korea</option>
-                                                <option value="ES">Spain</option>
-                                                <option value="LK">Sri Lanka</option>
-                                                <option value="SD">Sudan</option>
-                                                <option value="SR">Suriname</option>
-                                                <option value="SJ">Svalbard and Jan Mayen</option>
-                                                <option value="SZ">Swaziland</option>
-                                                <option value="SE">Sweden</option>
-                                                <option value="CH">Switzerland</option>
-                                                <option value="SY">Syria</option>
-                                                <option value="TW">Taiwan</option>
-                                                <option value="TJ">Tajikistan</option>
-                                                <option value="TZ">Tanzania</option>
-                                                <option value="TH">Thailand</option>
-                                                <option value="TL">Timor-Leste</option>
-                                                <option value="TG">Togo</option>
-                                                <option value="TK">Tokelau</option>
-                                                <option value="TO">Tonga</option>
-                                                <option value="TT">Trinidad and Tobago</option>
-                                                <option value="TN">Tunisia</option>
-                                                <option value="TR">Turkey</option>
-                                                <option value="TM">Turkmenistan</option>
-                                                <option value="TC">Turks and Caicos Islands</option>
-                                                <option value="TV">Tuvalu</option>
-                                                <option value="UG">Uganda</option>
-                                                <option value="UA">Ukraine</option>
-                                                <option value="AE">United Arab Emirates</option>
-                                                <option value="Uk">United Kingdom</option>
-                                                <option value="US" selected>United States</option>
-                                                <option value="UY">Uruguay</option>
-                                                <option value="UM">U.S. Minor Outlying Islands</option>
-                                                <option value="VI">U.S. Virgin Islands</option>
-                                                <option value="UZ">Uzbekistan</option>
-                                                <option value="VU">Vanuatu</option>
-                                                <option value="VA">Vatican City</option>
-                                                <option value="VE">Venezuela</option>
-                                                <option value="VN">Vietnam</option>
-                                                <option value="WF">Wallis and Futuna</option>
-                                                <option value="EH">Western Sahara</option>
-                                                <option value="YE">Yemen</option>
-                                                <option value="ZM">Zambia</option>
-                                                <option value="ZW">Zimbabwe</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-12">
-                                        <div class="form-group">
-                                            <label for="address1">Address Line 1<span>*</span></label>
-                                            <input id="address1" type="text" name="address1" value="{{old('address1')}}" required>
-                                            @error('address1')
-                                                <span class='text-danger'>{{$message}}</span>
-                                            @enderror
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-12">
-                                        <div class="form-group">
-                                            <label>Address Line 2</label>
-                                            <input type="text" name="address2" placeholder="" value="{{old('address2')}}">
-                                            @error('address2')
-                                                <span class='text-danger'>{{$message}}</span>
-                                            @enderror
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-6 col-md-6 col-12">
-                                        <div class="form-group">
-                                            <label>Postal Code</label>
-                                            <input type="text" name="post_code" placeholder="" value="{{old('post_code')}}">
-                                            @error('post_code')
-                                                <span class='text-danger'>{{$message}}</span>
-                                            @enderror
-                                        </div>
-                                    </div>
-                                    
                                 </div>
-                                <!--/ End Form -->
+                                <div class="col-md-6 col-12">
+                                    <div class="form-group">
+                                        <label for="last_name">Last Name<span>*</span></label>
+                                        <input id="last_name" type="text" name="last_name" value="{{ old('last_name', $nameParts[1] ?? '') }}" required>
+                                        @error('last_name')<span class="text-danger small">{{ $message }}</span>@enderror
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-12">
+                                    <div class="form-group">
+                                        <label for="email">Email Address<span>*</span></label>
+                                        <input id="email" type="email" name="email" value="{{ old('email', optional(auth()->user())->email) }}" required>
+                                        @error('email')<span class="text-danger small">{{ $message }}</span>@enderror
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-12">
+                                    <div class="form-group">
+                                        <label for="phone">Phone Number<span>*</span></label>
+                                        <input id="phone" type="tel" name="phone" value="{{ old('phone') }}" required>
+                                        @error('phone')<span class="text-danger small">{{ $message }}</span>@enderror
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-12">
+                                    <div class="form-group">
+                                        <label for="country">Country<span>*</span></label>
+                                        <select name="country" id="country" class="no-nice-select" required>
+                                            @foreach($countries as $code => $label)
+                                                <option value="{{ $code }}" {{ $selectedCountry === $code ? 'selected' : '' }}>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                        @error('country')<span class="text-danger small">{{ $message }}</span>@enderror
+                                    </div>
+                                </div>
+                                <div class="col-md-6 col-12">
+                                    <div class="form-group">
+                                        <label for="post_code">Postal Code</label>
+                                        <input id="post_code" type="text" name="post_code" value="{{ old('post_code') }}">
+                                        @error('post_code')<span class="text-danger small">{{ $message }}</span>@enderror
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-group">
+                                        <label for="address1">Street Address<span>*</span></label>
+                                        <input id="address1" type="text" name="address1" value="{{ old('address1') }}" required>
+                                        @error('address1')<span class="text-danger small">{{ $message }}</span>@enderror
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-group mb-0">
+                                        <label for="address2">Apartment, Suite, Barangay (optional)</label>
+                                        <input id="address2" type="text" name="address2" value="{{ old('address2') }}">
+                                        @error('address2')<span class="text-danger small">{{ $message }}</span>@enderror
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div class="col-lg-4 col-12">
-                            <div class="order-details">
-                                <!-- Order Widget -->
+                    </div>
+
+                    <div class="col-lg-4 col-12">
+                        <div class="order-details">
+                            @if($checkoutItems->isNotEmpty())
                                 <div class="single-widget">
-                                    <h2>CART TOTAL</h2>
+                                    <h2>ITEMS ({{ $checkoutItems->sum('quantity') }})</h2>
                                     <div class="content">
-                                        <ul>
-										    <li class="order_subtotal" data-price="{{Helper::totalCartPrice()}}">Cart Subtotal<span>${{number_format(Helper::totalCartPrice(),2)}}</span></li>
-                                            <li class="shipping">
-                                                Shipping Cost
-                                                @php $shippings = Helper::shipping(); @endphp
-                                                @if(count($shippings) > 0 && Helper::cartCount() > 0)
-                                                    <select name="shipping" class="form-control no-nice-select" required>
-                                                        <option value="">Select shipping method</option>
-                                                        @foreach($shippings as $shipping)
-                                                        <option value="{{$shipping->id}}" class="shippingOption" data-price="{{$shipping->price}}" {{ old('shipping') == $shipping->id ? 'selected' : '' }}>{{$shipping->type}}: ${{number_format($shipping->price, 2)}}</option>
-                                                        @endforeach
-                                                    </select>
-                                                @else 
-                                                    <span>Free</span>
-                                                @endif
-                                            </li>
-                                            
-                                            @if(session('coupon'))
-                                            <li class="coupon_price" data-price="{{session('coupon')['value']}}">You Save<span>-${{number_format(session('coupon')['value'],2)}}</span></li>
-                                            @endif
-                                            @php
-                                                $total_amount = Helper::totalCartPrice();
-                                                if (session('coupon')) {
-                                                    $total_amount = max(0, $total_amount - session('coupon')['value']);
-                                                }
-                                            @endphp
-                                            <li class="last" id="order_total_price">Total<span>${{number_format($total_amount,2)}}</span></li>
+                                        <ul class="checkout-mini-items">
+                                            @foreach($checkoutItems as $cItem)
+                                                @php
+                                                    $cPhoto = $cItem->product ? explode(',', $cItem->product->photo)[0] : '';
+                                                    $cTitle = optional($cItem->product)->title ?? 'Item';
+                                                @endphp
+                                                <li>
+                                                    <img src="{{ $cPhoto }}" alt="{{ $cTitle }}">
+                                                    <div class="checkout-mini-meta">
+                                                        <strong>{{ $cTitle }}</strong>
+                                                        <span>Qty {{ $cItem->quantity }} &times; ₱{{ number_format($cItem->price, 2) }}</span>
+                                                    </div>
+                                                    <span class="checkout-mini-amount">₱{{ number_format($cItem->amount, 2) }}</span>
+                                                </li>
+                                            @endforeach
                                         </ul>
                                     </div>
                                 </div>
-                                <!--/ End Order Widget -->
-                                <!-- Order Widget -->
-                                <div class="single-widget">
-                                    <h2>Payment Methods</h2>
-                                    <div class="content">
-    <div class="checkbox">
-        {{-- <label class="checkbox-inline" for="1"><input name="updates" id="1" type="checkbox"> Check Payments</label> --}}
-        <form-group>
-            <input name="payment_method"  type="radio" value="cod" required> <label> Cash On Delivery</label><br>
-            <!-- <input name="payment_method"  type="radio" value="paypal"> <label> PayPal</label><br> -->
-            <input name="payment_method"  type="radio" value="cardpay" required> <label> Card Payment</label><br>
-            
-            <!-- Credit Card Details -->
-            <div id="creditCardDetails" style="display: none;">
-                <label for="cardNumber">Card Number:</label>
-                <input type="text" id="cardNumber" name="card_number" maxlength="16"><br>
+                            @endif
 
-                <label for="cardName">Name on Card:</label>
-                <input type="text" id="cardName" name="card_name"><br>
-                
-                <label for="expirationDate">Expiration Date:</label>
-                <input type="text" id="expirationDate" name="expiration_date" maxlength="5"><br>
-                
-                <label for="cvv">CVV:</label>
-                <input type="text" id="cvv" name="cvv" maxlength="3"><br>
-            </div>
-        </form-group>
-    </div>
-</div>
-
+                            <div class="single-widget">
+                                <h2>ORDER SUMMARY</h2>
+                                <div class="content">
+                                    <ul>
+                                        <li class="order_subtotal" data-price="{{ $subtotal }}">Subtotal<span>₱{{ number_format($subtotal, 2) }}</span></li>
+                                        <li class="shipping">
+                                            <span>Shipping Method</span>
+                                            @if(count($shippings) > 0 && Helper::cartCount() > 0)
+                                                <select name="shipping" class="form-control no-nice-select" required>
+                                                    <option value="">Select shipping method</option>
+                                                    @foreach($shippings as $shipping)
+                                                        @php $effShipCost = Helper::shippingCost($shipping, $subtotal); @endphp
+                                                        <option value="{{ $shipping->id }}" class="shippingOption" data-price="{{ $effShipCost }}" {{ old('shipping') == $shipping->id ? 'selected' : '' }}>
+                                                            {{ $shipping->type }} &mdash; {{ $effShipCost > 0 ? '₱' . number_format($effShipCost, 2) : 'Free' }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            @else
+                                                <span>Free</span>
+                                            @endif
+                                        </li>
+                                        @if($couponDiscount > 0)
+                                            <li class="coupon_price" data-price="{{ $couponDiscount }}">Discount ({{ session('coupon')['code'] ?? 'PROMO' }})<span>-₱{{ number_format($couponDiscount, 2) }}</span></li>
+                                        @endif
+                                        <li class="last" id="order_total_price">Total<span>₱{{ number_format($totalAmount, 2) }}</span></li>
+                                    </ul>
                                 </div>
-                                <!--/ End Order Widget -->
-                                <!-- Payment Method Widget -->
-                                <div class="single-widget payement">
-                                    <div class="content">
-                                        <img src="{{asset('backend/img/payment-method.png')}}" alt="Accepted payment methods">
+                            </div>
+
+                            <div class="single-widget">
+                                <h2>PAYMENT METHOD</h2>
+                                <div class="content px-3">
+                                    <div class="payment-options">
+                                        <label class="payment-option-card" for="pm_cod">
+                                            <input id="pm_cod" name="payment_method" type="radio" value="cod" {{ old('payment_method', 'cod') === 'cod' ? 'checked' : '' }} required>
+                                            <div>
+                                                <strong>Cash on Delivery</strong>
+                                                <span>Pay with cash upon delivery.</span>
+                                            </div>
+                                        </label>
+                                        <label class="payment-option-card" for="pm_paypal">
+                                            <input id="pm_paypal" name="payment_method" type="radio" value="paypal" {{ old('payment_method') === 'paypal' ? 'checked' : '' }} required>
+                                            <div>
+                                                <strong>PayPal / Card</strong>
+                                                <span>Pay securely via PayPal checkout.</span>
+                                            </div>
+                                        </label>
+                                        @error('payment_method')
+                                            <span class="text-danger small d-block mt-1">{{ $message }}</span>
+                                        @enderror
                                     </div>
                                 </div>
-                                <!--/ End Payment Method Widget -->
-                                <!-- Button Widget -->
-                                <div class="single-widget get-button">
-                                    <div class="content">
-                                        <div class="button">
-                                            <button type="submit" id="checkoutSubmitBtn" class="btn">Place Order</button>
-                                        </div>
+                            </div>
+
+                            <div class="single-widget get-button">
+                                <div class="content">
+                                    <div class="button">
+                                        <button type="submit" id="checkoutSubmitBtn" class="btn btn-brand">Place Order</button>
                                     </div>
                                 </div>
-                                <!--/ End Button Widget -->
                             </div>
                         </div>
                     </div>
-                </form>
+                </div>
+            </form>
         </div>
     </section>
-    <!--/ End Checkout -->
 @endsection
-@push('styles')
-	<style>
-		li.shipping{
-			display: inline-flex;
-			width: 100%;
-			font-size: 14px;
-		}
-		li.shipping .input-group-icon {
-			width: 100%;
-			margin-left: 10px;
-		}
-		.input-group-icon .icon {
-			position: absolute;
-			left: 20px;
-			top: 0;
-			line-height: 40px;
-			z-index: 3;
-		}
-		.form-select {
-			height: 30px;
-			width: 100%;
-		}
-		.form-select .nice-select {
-			border: none;
-			border-radius: 0px;
-			height: 40px;
-			background: #f6f6f6 !important;
-			padding-left: 45px;
-			padding-right: 40px;
-			width: 100%;
-		}
-		.list li{
-			margin-bottom:0 !important;
-		}
-		.list li:hover{
-			background:#F7941D !important;
-			color:white !important;
-		}
-		.form-select .nice-select::after {
-			top: 14px;
-		}
-	</style>
-@endpush
+
 @push('scripts')
-	<script src="{{asset('frontend/js/nice-select/js/jquery.nice-select.min.js')}}"></script>
-	<script src="{{ asset('frontend/js/select2/js/select2.min.js') }}"></script>
-	<script>
-		$(document).ready(function() { $("select.select2").select2(); });
-  		$('select.nice-select').niceSelect();
-	</script>
-	<script>
-		function showMe(box){
-			var checkbox=document.getElementById('shipping').style.display;
-			// alert(checkbox);
-			var vis= 'none';
-			if(checkbox=="none"){
-				vis='block';
-			}
-			if(checkbox=="block"){
-				vis="none";
-			}
-			document.getElementById(box).style.display=vis;
-		}
-	</script>
-	<script>
-		$(document).ready(function(){
-			$('.shipping select[name=shipping]').change(function(){
-				let cost = parseFloat( $(this).find('option:selected').data('price') ) || 0;
-				let subtotal = parseFloat( $('.order_subtotal').data('price') ) || 0;
-				let coupon = parseFloat( $('.coupon_price').data('price') ) || 0;
-				let total = Math.max(0, subtotal + cost - coupon);
-				$('#order_total_price span').text('$' + total.toFixed(2));
-			});
-
-			$('#checkoutForm').on('submit', function(){
-				var btn = $('#checkoutSubmitBtn');
-				btn.prop('disabled', true).text('Placing order...');
-			});
-		});
-
-	</script>
-
 <script>
-    $(document).ready(function() {
-        $('input[name="payment_method"]').change(function() {
-            if ($(this).val() === 'cardpay') {
-                $('#creditCardDetails').show();
-            } else {
-                $('#creditCardDetails').hide();
-            }
+    $(function() {
+        $('.shipping select[name=shipping]').on('change', function() {
+            var cost = parseFloat($(this).find('option:selected').data('price')) || 0;
+            var subtotal = parseFloat($('.order_subtotal').data('price')) || 0;
+            var coupon = parseFloat($('.coupon_price').data('price')) || 0;
+            var total = Math.max(0, subtotal + cost - coupon);
+            $('#order_total_price span').text('₱' + total.toFixed(2));
+        });
+
+        $('#checkoutForm').on('submit', function() {
+            var isPaypal = $('input[name="payment_method"]:checked').val() === 'paypal';
+            $('#checkoutSubmitBtn').prop('disabled', true).text(isPaypal ? 'Redirecting to PayPal...' : 'Placing order...');
         });
     });
 </script>
-
 @endpush
