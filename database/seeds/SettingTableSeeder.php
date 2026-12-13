@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class SettingTableSeeder extends Seeder
 {
@@ -11,16 +12,20 @@ class SettingTableSeeder extends Seeder
      */
     public function run()
     {
-        $data=array(
-            'description'=>"Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. sed ut perspiciatis unde sunt in culpa qui officia deserunt mollit anim id est laborum. sed ut perspiciatis unde omnis iste natus error sit voluptatem Excepteu
+        if (DB::table('settings')->exists()) {
+            return;
+        }
 
-                            sunt in culpa qui officia deserunt mollit anim id est laborum. sed ut perspiciatis Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. sed ut perspi deserunt mollit anim id est laborum. sed ut perspi.",
-            'short_des'=>"Praesent dapibus, neque id cursus ucibus, tortor neque egestas augue, magna eros eu erat. Aliquam erat volutpat. Nam dui mi, tincidunt quis, accumsan porttitor, facilisis luctus, metus.",
-            'photo'=>"image.jpg",
-            'logo'=>'logo.jpg',
-            'address'=>"115 Test Street, Test Country",
-            'email'=>"codeastro.com",
-            'phone'=>"1234567777",
+        $data = array(
+            'description' => "ChiPipay is a small everyday-goods store built around a simple idea: the things you use daily should be well made, fairly priced, and easy to live with.\n\nWe keep the catalog tight — a few thoughtful picks for the home, your desk, and your routine — so choosing takes less time and returns are rare. Every order is packed by hand and tracked from our door to yours.",
+            'short_des' => "Thoughtful everyday essentials for home, desk, and routine. A tight catalog, fair prices, and delivery you can count on.",
+            'photo' => "/storage/photos/1/products/linen-throw.svg",
+            'logo' => "/images/logo.png",
+            'address' => "18 Harbor Lane, Unit 3, Portside",
+            'email' => "support@chipipay.com",
+            'phone' => "+1 555 010 1234",
+            'created_at' => now(),
+            'updated_at' => now(),
         );
         DB::table('settings')->insert($data);
     }
