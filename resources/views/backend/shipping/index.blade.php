@@ -8,9 +8,9 @@
             @include('backend.layouts.notification')
          </div>
      </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Shipping List</h6>
-      <a href="{{route('shipping.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add Shipping</a>
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+      <h6 class="m-0 font-weight-bold">Shipping Methods</h6>
+      <a href="{{route('shipping.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Method</a>
     </div>
     <div class="card-body">
       <div class="table-responsive">
@@ -30,7 +30,7 @@
                 <tr>
                     <td>{{$shipping->id}}</td>
                     <td>{{$shipping->type}}</td>
-                    <td>${{$shipping->price}}</td>
+                    <td>₱{{number_format((float)$shipping->price, 2)}}</td>
                     <td>
                         @if($shipping->status=='active')
                             <span class="badge badge-success">{{$shipping->status}}</span>
@@ -72,7 +72,11 @@
         </table>
         <span style="float:right">{{$shippings->links()}}</span>
         @else
-          <h6 class="text-center">No shippings found!!! Please create shipping</h6>
+          <div class="text-center py-5">
+            <h6 class="font-weight-bold mb-1">No shipping methods configured</h6>
+            <p class="text-muted small mb-3">Add delivery tiers and Peso (₱) shipping rates for checkout.</p>
+            <a href="{{route('shipping.create')}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Add Shipping Method</a>
+          </div>
         @endif
       </div>
     </div>

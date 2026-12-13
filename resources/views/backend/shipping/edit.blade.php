@@ -11,13 +11,13 @@
         <div class="form-group">
           <label for="inputTitle" class="col-form-label">Type <span class="text-danger">*</span></label>
         <input id="inputTitle" type="text" name="type" placeholder="Enter type"  value="{{$shipping->type}}" class="form-control">
-        @error('title')
+        @error('type')
         <span class="text-danger">{{$message}}</span>
         @enderror
         </div>     
         <div class="form-group">
-          <label for="price" class="col-form-label">Price <span class="text-danger">*</span></label>
-        <input id="price" type="number" name="price" placeholder="Enter price"  value="{{$shipping->price}}" class="form-control">
+          <label for="price" class="col-form-label">Price (₱) <span class="text-danger">*</span></label>
+        <input id="price" type="number" step="0.01" min="0" name="price" placeholder="Enter price" value="{{$shipping->price}}" class="form-control">
         @error('price')
         <span class="text-danger">{{$message}}</span>
         @enderror

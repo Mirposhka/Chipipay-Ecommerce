@@ -24,20 +24,20 @@
           @enderror
         </div>
 
-        {{-- <div class="form-group">
-            <label for="inputPassword" class="col-form-label">Password</label>
-          <input id="inputPassword" type="password" name="password" placeholder="Enter password"  value="{{$user->password}}" class="form-control">
-          @error('password')
-          <span class="text-danger">{{$message}}</span>
-          @enderror
-        </div> --}}
+        <div class="form-group">
+            <label for="inputPassword" class="col-form-label">New Password <span class="text-muted font-weight-normal">(leave blank to keep current)</span></label>
+            <input id="inputPassword" type="password" name="password" minlength="6" placeholder="Minimum 6 characters" class="form-control">
+            @error('password')
+                <span class="text-danger">{{$message}}</span>
+            @enderror
+        </div>
 
         <div class="form-group">
         <label for="inputPhoto" class="col-form-label">Photo</label>
         <div class="input-group">
             <span class="input-group-btn">
                 <a id="lfm" data-input="thumbnail" data-preview="holder" class="btn btn-primary">
-                <i class="fa fa-picture-o"></i> Choose
+                <i class="fas fa-image mr-1"></i> Choose
                 </a>
             </span>
             <input id="thumbnail" class="form-control" type="text" name="photo" value="{{$user->photo}}">
@@ -47,18 +47,11 @@
           <span class="text-danger">{{$message}}</span>
           @enderror
         </div>
-        @php 
-        $roles=DB::table('users')->select('role')->where('id',$user->id)->get();
-        // dd($roles);
-        @endphp
         <div class="form-group">
             <label for="role" class="col-form-label">Role</label>
-            <select name="role" class="form-control">
-                <option value="">-----Select Role-----</option>
-                @foreach($roles as $role)
-                    <option value="{{$role->role}}" {{(($role->role=='admin') ? 'selected' : '')}}>Admin</option>
-                    <option value="{{$role->role}}" {{(($role->role=='user') ? 'selected' : '')}}>User</option>
-                @endforeach
+            <select name="role" class="form-control" required>
+                <option value="user" {{ old('role', $user->role) === 'user' ? 'selected' : '' }}>Customer (User)</option>
+                <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>Admin</option>
             </select>
           @error('role')
           <span class="text-danger">{{$message}}</span>
